@@ -21,7 +21,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import de.tr7zw.changeme.nbtapi.utils.MinecraftVersion;
+import de.tr7zw.nbtapi.utils.MinecraftVersion;
 import fr.tylwen.satyria.dynashop.compatibility.ItemNameProvider;
 
 // import org.bukkit.craftbukkit.v1_20_R4.inventory.CraftItemStack; // Import spécifique pour la version 1.20

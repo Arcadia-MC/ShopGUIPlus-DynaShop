@@ -26,9 +26,9 @@ import org.bukkit.entity.Player;
 // import org.bukkit.inventory.ItemStack;
 // import org.bukkit.inventory.meta.PotionMeta;
 
-import de.tr7zw.changeme.nbtapi.NBT;
-// import de.tr7zw.changeme.nbtapi.NBTCompound;
-// import de.tr7zw.changeme.nbtapi.NBTItem;
+import de.tr7zw.nbtapi.NBT;
+// import de.tr7zw.nbtapi.NBTCompound;
+// import de.tr7zw.nbtapi.NBTItem;
 import fr.tylwen.satyria.dynashop.DynaShopPlugin;
 import fr.tylwen.satyria.dynashop.compatibility.ItemNameManager;
 import fr.tylwen.satyria.dynashop.data.cache.CacheManager;

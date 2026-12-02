@@ -44,7 +44,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
-import de.tr7zw.changeme.nbtapi.NBT;
+import de.tr7zw.nbtapi.NBT;
 import fr.tylwen.satyria.dynashop.command.DynaShopCommand;
 // import fr.tylwen.satyria.dynashop.command.WebChartSubCommand;
 // import fr.tylwen.satyria.dynashop.command.LimitResetCommand;

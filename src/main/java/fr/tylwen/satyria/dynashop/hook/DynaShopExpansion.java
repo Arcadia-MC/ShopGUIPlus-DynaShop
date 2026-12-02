@@ -51,6 +51,7 @@ import fr.tylwen.satyria.dynashop.listener.ShopItemPlaceholderListener;
 // import fr.tylwen.satyria.dynashop.price.DynamicPrice;
 import fr.tylwen.satyria.dynashop.price.PriceRecipe;
 import fr.tylwen.satyria.dynashop.system.TransactionLimiter.LimitPeriod;
+import fr.tylwen.satyria.dynashop.utils.CurrencyFormat;
 // import fr.tylwen.satyria.dynashop.system.TransactionLimiter.TransactionLimit;
 import me.clip.placeholderapi.PlaceholderAPI;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
@@ -567,7 +568,85 @@ public class DynaShopExpansion extends PlaceholderExpansion {
     //     return df.format(stock);
     // }
     
+    /**
+     * Currency-aware placeholders. The currency comes from the economy ShopGUI+ uses for the shop
+     * (currencies.prefixes / currencies.suffixes in ShopGUI+'s config), so non-Vault shops
+     * (EXP, CoinsEngine, ...) no longer need a hardcoded "$" in the lore.
+     * <ul>
+     * <li>%dynashop_current_currency_prefix% / %dynashop_current_currency_suffix%</li>
+     * <li>%dynashop_current_buyPrice_currency%, %dynashop_current_sellPrice_currency%
+     *     (also buyMinPrice, buyMaxPrice, sellMinPrice, sellMaxPrice)</li>
+     * <li>%dynashop_currency_prefix_shopID% / %dynashop_currency_suffix_shopID%</li>
+     * <li>%dynashop_buy_price_currency_shopID:itemID% / %dynashop_sell_price_currency_shopID:itemID%</li>
+     * </ul>
+     *
+     * @return the value, or null when the identifier is not a currency placeholder
+     */
+    private String onCurrencyRequest(OfflinePlayer player, String identifier) {
+        if (identifier.startsWith("currency_prefix_")) {
+            return CurrencyFormat.prefix(identifier.substring("currency_prefix_".length()));
+        }
+        if (identifier.startsWith("currency_suffix_")) {
+            return CurrencyFormat.suffix(identifier.substring("currency_suffix_".length()));
+        }
+
+        boolean buyPriceForItem = identifier.startsWith("buy_price_currency_");
+        if (buyPriceForItem || identifier.startsWith("sell_price_currency_")) {
+            String[] parts = identifier.substring(buyPriceForItem ? "buy_price_currency_".length() : "sell_price_currency_".length()).split(":");
+            if (parts.length != 2) {
+                return "N/A";
+            }
+            String shopId = parts[0].replace("-", "_").replace(" ", "_");
+            String itemId = parts[1].replace("-", "_").replace(" ", "_");
+            String price = plugin.getPriceFormatter().getPriceByType(shopId, itemId, buyPriceForItem ? "buy" : "sell");
+            return CurrencyFormat.wrap(price, CurrencyFormat.forShop(shopId));
+        }
+
+        if (!identifier.startsWith("current_")) {
+            return null;
+        }
+
+        String priceType;
+        switch (identifier) {
+            case "current_currency_prefix":
+            case "current_currency_suffix":
+                priceType = null;
+                break;
+            case "current_buyPrice_currency": priceType = "buy"; break;
+            case "current_sellPrice_currency": priceType = "sell"; break;
+            case "current_buyMinPrice_currency": priceType = "buy_min"; break;
+            case "current_buyMaxPrice_currency": priceType = "buy_max"; break;
+            case "current_sellMinPrice_currency": priceType = "sell_min"; break;
+            case "current_sellMaxPrice_currency": priceType = "sell_max"; break;
+            default:
+                return null;
+        }
+
+        ShopItemPlaceholderListener listener = plugin.getShopItemPlaceholderListener();
+        String shopId = (listener != null && player instanceof Player p) ? listener.getCurrentShopId(p) : null;
+
+        if (priceType == null) {
+            if (shopId == null) {
+                return "";
+            }
+            String[] currency = CurrencyFormat.forShop(shopId);
+            return identifier.equals("current_currency_prefix") ? currency[0] : currency[1];
+        }
+
+        String itemId = (shopId != null && player instanceof Player p) ? listener.getCurrentItemId(p) : null;
+        if (shopId == null || itemId == null) {
+            return "N/A";
+        }
+        String price = plugin.getPriceFormatter().getPriceByType(shopId, itemId, priceType);
+        return CurrencyFormat.wrap(price, CurrencyFormat.forShop(shopId));
+    }
+
     public String onRequest(OfflinePlayer player, String identifier) {
+        String currencyValue = onCurrencyRequest(player, identifier);
+        if (currencyValue != null) {
+            return currencyValue;
+        }
+
         // %dynashop_current_buy%
         if (identifier.equals("current_buy") && player instanceof Player p) {
             // Player p = (Player) player;

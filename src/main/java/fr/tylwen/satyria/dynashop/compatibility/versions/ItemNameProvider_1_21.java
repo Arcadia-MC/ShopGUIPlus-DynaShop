@@ -21,7 +21,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import de.tr7zw.changeme.nbtapi.utils.MinecraftVersion;
+import de.tr7zw.nbtapi.utils.MinecraftVersion;
 import fr.tylwen.satyria.dynashop.compatibility.ItemNameProvider;
 
 import java.lang.reflect.Method;

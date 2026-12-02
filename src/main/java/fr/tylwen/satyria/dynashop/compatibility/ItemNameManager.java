@@ -21,8 +21,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import de.tr7zw.changeme.nbtapi.utils.MinecraftVersion;
-// import de.tr7zw.changeme.nbtapi.utils.VersionChecker;
+import de.tr7zw.nbtapi.utils.MinecraftVersion;
+// import de.tr7zw.nbtapi.utils.VersionChecker;
 import fr.tylwen.satyria.dynashop.DynaShopPlugin;
 import fr.tylwen.satyria.dynashop.compatibility.versions.*;
 // import net.minecraft.server.MinecraftServer;
@@ -105,7 +105,15 @@ public class ItemNameManager {
         }
 
         // Si aucun fournisseur n'est trouvé, utiliser une solution par défaut
-        if (provider == null) {
+        // Paper 1.20.5+ and Minecraft 26.x: no versioned CraftBukkit package
+        if (provider == null || !provider.isCompatible()) {
+            ItemNameProvider modern = new ItemNameProvider_Modern();
+            if (modern.isCompatible()) {
+                provider = modern;
+            }
+        }
+
+        if (provider == null || !provider.isCompatible()) {
             provider = new ItemNameProviderFallback();
             logger.warning("[DynaShopGUI+] Aucun fournisseur de noms d'items compatible trouvé. Utilisation du fallback.");
         } else {
