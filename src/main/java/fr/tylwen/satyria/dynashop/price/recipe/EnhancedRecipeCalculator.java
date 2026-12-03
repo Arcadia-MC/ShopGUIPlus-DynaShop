@@ -86,13 +86,13 @@ public class EnhancedRecipeCalculator {
             // Récupérer l'item du shop
             ShopItem shopItem = ShopGuiPlusApi.getShop(shopID).getShopItem(itemID);
             if (shopItem == null) {
-                plugin.getLogger().warning("Item non trouvé: " + shopID + ":" + itemID);
+                plugin.getLogger().warning("Item not found: " + shopID + ":" + itemID);
                 return createErrorResult();
             }
             
             ItemStack resultItem = shopItem.getItem();
             if (resultItem == null) {
-                plugin.getLogger().warning("ItemStack null pour: " + shopID + ":" + itemID);
+                plugin.getLogger().warning("ItemStack is null for: " + shopID + ":" + itemID);
                 return createErrorResult();
             }
             
@@ -100,7 +100,7 @@ public class EnhancedRecipeCalculator {
             RecipeValidationResult validationResult = validateRecipeConfiguration(shopID, itemID, resultItem.getType());
             
             if (!validationResult.isValid()) {
-                plugin.getLogger().warning("Recette invalide pour " + shopID + ":" + itemID);
+                plugin.getLogger().warning("Invalid recipe for " + shopID + ":" + itemID);
                 for (String warning : validationResult.getWarnings()) {
                     plugin.getLogger().warning("  - " + warning);
                 }
@@ -112,7 +112,7 @@ public class EnhancedRecipeCalculator {
             return calculatePriceWithValidatedIngredients(shopID, itemID, validationResult, validationResult.isVanillaCompliant(), visitedItems, lastResults);
             
         } catch (Exception e) {
-            plugin.getLogger().severe("Erreur lors du calcul de recette pour " + shopID + ":" + itemID + ": " + e.getMessage());
+            plugin.getLogger().severe("Error while calculating recipe for " + shopID + ":" + itemID + ": " + e.getMessage());
             return createErrorResult();
         }
     }
@@ -136,7 +136,7 @@ public class EnhancedRecipeCalculator {
             return validator.getAllRecipeVariants(resultItem.getType());
             
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors de la récupération des variantes pour " + shopID + ":" + itemID + ": " + e.getMessage());
+            plugin.getLogger().warning("Error while fetching variants for " + shopID + ":" + itemID + ": " + e.getMessage());
             return new ArrayList<>();
         }
     }
@@ -179,15 +179,15 @@ public class EnhancedRecipeCalculator {
         
         // Si la recette n'est pas conforme à Minecraft, utiliser la recette configurée mais avec un avertissement
         if (!isVanillaCompliant) {
-            warnings.add("La recette configurée ne correspond pas exactement aux recettes Minecraft vanilla");
+            warnings.add("The configured recipe does not exactly match the vanilla Minecraft recipes");
             
             // Vérifier si on doit utiliser la recette Minecraft à la place
             if (plugin.getConfig().getBoolean("recipe.enforce-minecraft-compliance", false)) {
                 if (matchedRecipe != null) {
                     validatedIngredients = validator.getIngredientsFromRecipe(matchedRecipe);
-                    warnings.add("Utilisation de la recette Minecraft à la place de la configuration");
+                    warnings.add("Using the Minecraft recipe instead of the configured one");
                 } else {
-                    warnings.add("Aucune recette Minecraft trouvée - recette personnalisée autorisée");
+                    warnings.add("No Minecraft recipe found - custom recipe allowed");
                 }
             }
         }
@@ -257,7 +257,7 @@ public class EnhancedRecipeCalculator {
                     totalMaxStock += ingredientPrice.getMaxStock() / ingredient.getAmount();
                 }
             } else {
-                plugin.getLogger().warning("Prix non trouvé pour l'ingrédient: " + ingredient.getType());
+                plugin.getLogger().warning("Price not found for ingredient: " + ingredient.getType());
                 allBuyPricesValid = false;
                 allSellPricesValid = false;
             }
@@ -302,7 +302,7 @@ public class EnhancedRecipeCalculator {
         }
         
         /*plugin.getLogger().info("Calcul de recette " + (isVanillaCompliant ? "vanilla" : "custom") +
-                               " pour " + shopID + ":" + itemID + 
+                               " for " + shopID + ":" + itemID + 
                                " - Achat: " + totalBuyPrice + ", Vente: " + totalSellPrice + 
                                ", Stock: " + minAvailableStock);*/
         
@@ -325,7 +325,7 @@ public class EnhancedRecipeCalculator {
                 null, foundItem.getShopID(), foundItem.getItemID(), ingredient, visitedItems, lastResults, true
             );
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors de la recherche du prix pour " + ingredient.getType() + ": " + e.getMessage());
+            plugin.getLogger().warning("Error while looking up the price for " + ingredient.getType() + ": " + e.getMessage());
             return null;
         }
     }

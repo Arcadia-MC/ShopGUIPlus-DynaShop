@@ -102,7 +102,7 @@ public class DiscordSRVManager {
         switch (subcommand) {
             case "prix", "prices" -> {
                 if (args.length < 4) {
-                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.usage_prices", "❌ Usage: `!dynashop prix <shop> <item>`")).queue();
+                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.usage_prices", "❌ Usage: `!dynashop prices <shop> <item>`")).queue();
                     return;
                 }
                 handlePricesCommand(event, args[2], args[3]);
@@ -118,7 +118,7 @@ public class DiscordSRVManager {
             case "lowstock", "stockfaible" -> handleLowStockCommand(event);
             case "search", "chercher" -> {
                 if (args.length < 3) {
-                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.usage_search", "❌ Usage: `!dynashop search <terme>`")).queue();
+                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.usage_search", "❌ Usage: `!dynashop search <term>`")).queue();
                     return;
                 }
                 handleSearchCommand(event, String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length)));
@@ -169,9 +169,9 @@ public class DiscordSRVManager {
             default -> {
                 // Amélioration des messages d'erreur avec suggestions
                 String suggestion = findSimilarCommand(subcommand);
-                String errorMessage = plugin.getLangConfig().getDiscordMessage("discord.commands.errors.unknown_command", "❌ Commande inconnue. Utilisez `!dynashop help`");
+                String errorMessage = plugin.getLangConfig().getDiscordMessage("discord.commands.errors.unknown_command", "❌ Unknown command. Use `!dynashop help`");
                 if (suggestion != null) {
-                    errorMessage += "\n" + plugin.getLangConfig().getDiscordMessage("discord.commands.errors.did_you_mean", "💡 Peut-être vouliez-vous dire: `!dynashop %suggestion%`", new String[]{"%suggestion%", suggestion});
+                    errorMessage += "\n" + plugin.getLangConfig().getDiscordMessage("discord.commands.errors.did_you_mean", "💡 Did you mean: `!dynashop %suggestion%`", new String[]{"%suggestion%", suggestion});
                 }
                 event.getChannel().sendMessage(errorMessage).queue();
             }
@@ -180,32 +180,32 @@ public class DiscordSRVManager {
     
     private void sendHelpMessage(TextChannel channel) {
         EmbedBuilder embed = new EmbedBuilder()
-            .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.help.title", "🏪 DynaShop - Commandes Discord"))
-            .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.help.description", "Voici les commandes disponibles :"))
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_prices", "📊 Prix"), 
-                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_prices_desc", "`!dynashop prix <shop> <item>` - Voir les prix d'un item"), false)
+            .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.help.title", "🏪 DynaShop - Discord Commands"))
+            .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.help.description", "Available commands:"))
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_prices", "📊 Prices"), 
+                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_prices_desc", "`!dynashop prices <shop> <item>` - Show an item's prices"), false)
             .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_stock", "📦 Stock"), 
-                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_stock_desc", "`!dynashop stock <shop> <item>` - Voir le stock d'un item"), false)
+                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_stock_desc", "`!dynashop stock <shop> <item>` - Show an item's stock"), false)
             .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_shops", "🏪 Shops"), 
-                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_shops_desc", "`!dynashop shops` - Lister tous les shops"), false)
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_lowstock", "⚠️ Stock faible"), 
-                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_lowstock_desc", "`!dynashop lowstock` - Voir les items avec stock faible"), false)
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_search", "🔍 Recherche"), 
-                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_search_desc", "`!dynashop search <terme>` - Rechercher des items"), false)
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_compare", "⚖️ Comparaison"), 
-                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_compare_desc", "`!dynashop compare <item>` - Comparer les prix"), false)
+                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_shops_desc", "`!dynashop shops` - List all shops"), false)
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_lowstock", "⚠️ Low stock"), 
+                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_lowstock_desc", "`!dynashop lowstock` - Show items with low stock"), false)
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_search", "🔍 Search"), 
+                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_search_desc", "`!dynashop search <term>` - Search for items"), false)
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_compare", "⚖️ Compare"), 
+                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_compare_desc", "`!dynashop compare <item>` - Compare prices across shops"), false)
             .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_top", "🏆 Top"), 
-                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_top_desc", "`!dynashop top <expensive|cheap>` - Items les + chers/moins chers"), false)
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_stats", "📈 Statistiques"), 
-                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_stats_desc", "`!dynashop stats [shop]` - Voir les statistiques"), false)
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_info", "ℹ️ Informations"), 
-                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_info_desc", "`!dynashop info <shop>` - Infos détaillées d'un shop"), false)
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_trend", "📊 Tendances"), 
-                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_trend_desc", "`!dynashop trend <shop> <item>` - Voir les tendances de prix"), false)
+                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_top_desc", "`!dynashop top <expensive|cheap>` - Most/least expensive items"), false)
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_stats", "📈 Statistics"), 
+                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_stats_desc", "`!dynashop stats [shop]` - Show statistics"), false)
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_info", "ℹ️ Info"), 
+                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_info_desc", "`!dynashop info <shop>` - Detailed shop info"), false)
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_trend", "📊 Trends"), 
+                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_trend_desc", "`!dynashop trend <shop> <item>` - Show price trends"), false)
             .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_admin", "🔧 Admin"), 
-                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_admin_desc", "`!dynashop admin <action>` - Commandes d'administration"), false)
+                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_admin_desc", "`!dynashop admin <action>` - Admin commands"), false)
             .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_reload", "🔄 Reload"), 
-                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_reload_desc", "`!dynashop reload` - Recharger la configuration"), false)
+                     plugin.getLangConfig().getDiscordMessage("discord.commands.help.field_reload_desc", "`!dynashop reload` - Reload the configuration"), false)
             .setColor(Color.BLUE)
             .setTimestamp(LocalDateTime.now())
             .setFooter(plugin.getLangConfig().getDiscordMessage("discord.commands.help.footer", "DynaShop"), null);
@@ -221,12 +221,12 @@ public class DiscordSRVManager {
             String actualItemId = findItemId(actualShopId, itemId);
             
             if (actualShopId == null) {
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shop_not_found", "❌ Shop non trouvé: %shop%", new String[]{"%shop%", shopId})).queue();
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shop_not_found", "❌ Shop not found: %shop%", new String[]{"%shop%", shopId})).queue();
                 return;
             }
             
             if (actualItemId == null) {
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.item_not_found", "❌ Item non trouvé: %item% dans le shop %shop%", new String[]{"%item%", itemId}, new String[]{"%shop%", shopId})).queue();
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.item_not_found", "❌ Item not found: %item% in shop %shop%", new String[]{"%item%", itemId}, new String[]{"%shop%", shopId})).queue();
                 return;
             }
             
@@ -235,7 +235,7 @@ public class DiscordSRVManager {
                 // DynamicPrice price = plugin.getDynaShopListener().getOrLoadPrice(null, actualShopId, actualItemId, null);
                 DynamicPrice price = plugin.getDynaShopListener().getOrLoadPrice(null, actualShopId, actualItemId, null, new HashSet<>(), new HashMap<>());
                 if (price == null) {
-                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.price_error", "❌ Impossible de récupérer les prix pour cet item.")).queue();
+                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.price_error", "❌ Could not get prices for this item.")).queue();
                     return;
                 }
                 
@@ -243,20 +243,20 @@ public class DiscordSRVManager {
                 String shopName = getShopDisplayName(actualShopId);
                 
                 EmbedBuilder embed = new EmbedBuilder()
-                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.prices.title", "💰 Prix de %item%", new String[]{"%item%", itemName}))
+                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.prices.title", "💰 Prices for %item%", new String[]{"%item%", itemName}))
                     .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.prices.description", "Shop: **%shop%**", new String[]{"%shop%", shopName}))
                     .setColor(Color.BLUE)
                     .setTimestamp(LocalDateTime.now());
                 
                 // Prix d'achat
                 if (price.getBuyPrice() > 0) {
-                    embed.addField(plugin.getLangConfig().getDiscordMessage("discord.commands.prices.field_buy", "💳 Prix d'achat"), 
+                    embed.addField(plugin.getLangConfig().getDiscordMessage("discord.commands.prices.field_buy", "💳 Buy price"), 
                         plugin.getPriceFormatter().formatPrice(price.getBuyPrice()), true);
                 }
                 
                 // Prix de vente
                 if (price.getSellPrice() > 0) {
-                    embed.addField(plugin.getLangConfig().getDiscordMessage("discord.commands.prices.field_sell", "💰 Prix de vente"), 
+                    embed.addField(plugin.getLangConfig().getDiscordMessage("discord.commands.prices.field_sell", "💰 Sell price"), 
                         plugin.getPriceFormatter().formatPrice(price.getSellPrice()), true);
                 }
                 
@@ -267,8 +267,8 @@ public class DiscordSRVManager {
                 event.getChannel().sendMessage(embed.build()).queue();
                 
             } catch (Exception e) {
-                plugin.getLogger().warning("Erreur lors de la récupération des prix: " + e.getMessage());
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.price_error", "❌ Erreur lors de la récupération des prix.")).queue();
+                plugin.getLogger().warning("Error while getting prices: " + e.getMessage());
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.price_error", "❌ Error while getting prices.")).queue();
             }
         });
     }
@@ -279,7 +279,7 @@ public class DiscordSRVManager {
             String actualItemId = findItemId(actualShopId, itemId);
             
             if (actualShopId == null || actualItemId == null) {
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shop_or_item_not_found", "❌ Shop ou item non trouvé.")).queue();
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shop_or_item_not_found", "❌ Shop or item not found.")).queue();
                 return;
             }
             
@@ -287,7 +287,7 @@ public class DiscordSRVManager {
                 var type = plugin.getShopConfigManager().getTypeDynaShop(actualShopId, actualItemId);
                 
                 if (!type.name().contains("STOCK") && !type.name().contains("RECIPE")) {
-                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.no_stock_system", "❌ Cet item n'a pas de système de stock.")).queue();
+                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.no_stock_system", "❌ This item has no stock system.")).queue();
                     return;
                 }
                 
@@ -315,19 +315,19 @@ public class DiscordSRVManager {
                 }
                 
                 EmbedBuilder embed = new EmbedBuilder()
-                    .setTitle(plugin.getLangConfig().getDiscordMessage(titleKey, "✅ Stock de %item%", new String[]{"%item%", itemName}))
+                    .setTitle(plugin.getLangConfig().getDiscordMessage(titleKey, "✅ Stock for %item%", new String[]{"%item%", itemName}))
                     .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.stock.description", "Shop: **%shop%**", new String[]{"%shop%", shopName}))
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stock.field_current", "📦 Stock Actuel"), String.valueOf(stock), true)
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stock.field_max", "📊 Stock Maximum"), String.valueOf(maxStock), true)
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stock.field_percentage", "📈 Pourcentage"), String.format("%.1f%%", percentage), true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stock.field_current", "📦 Current Stock"), String.valueOf(stock), true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stock.field_max", "📊 Max Stock"), String.valueOf(maxStock), true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stock.field_percentage", "📈 Percentage"), String.format("%.1f%%", percentage), true)
                     .setColor(embedColor)
                     .setTimestamp(LocalDateTime.now());
                 
                 event.getChannel().sendMessage(embed.build()).queue();
                 
             } catch (Exception e) {
-                plugin.getLogger().warning("Erreur lors de la récupération du stock: " + e.getMessage());
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.stock_error", "❌ Erreur lors de la récupération du stock.")).queue();
+                plugin.getLogger().warning("Error while getting stock: " + e.getMessage());
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.stock_error", "❌ Error while getting stock.")).queue();
             }
         });
     }
@@ -338,7 +338,7 @@ public class DiscordSRVManager {
                 Set<String> shopIds = plugin.getShopConfigManager().getShops();
                 
                 if (shopIds.isEmpty()) {
-                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.no_shops", "❌ Aucun shop trouvé.")).queue();
+                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.no_shops", "❌ No shops found.")).queue();
                     return;
                 }
                 
@@ -347,7 +347,7 @@ public class DiscordSRVManager {
                 
                 for (String shopId : shopIds) {
                     if (count >= 20) { // Limiter à 20 shops
-                        description.append("\n").append(plugin.getLangConfig().getDiscordMessage("discord.commands.shops.more_shops", "... et %count% autres shops", new String[]{"%count%", String.valueOf(shopIds.size() - count)}));
+                        description.append("\n").append(plugin.getLangConfig().getDiscordMessage("discord.commands.shops.more_shops", "... and %count% more shops", new String[]{"%count%", String.valueOf(shopIds.size() - count)}));
                         break;
                     }
                     
@@ -357,7 +357,7 @@ public class DiscordSRVManager {
                 }
                 
                 EmbedBuilder embed = new EmbedBuilder()
-                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.shops.title", "🏪 Liste des Shops"))
+                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.shops.title", "🏪 Shop List"))
                     .setDescription(description.toString())
                     .setColor(Color.CYAN)
                     .setTimestamp(LocalDateTime.now())
@@ -366,8 +366,8 @@ public class DiscordSRVManager {
                 event.getChannel().sendMessage(embed.build()).queue();
                 
             } catch (Exception e) {
-                plugin.getLogger().warning("Erreur lors de la récupération des shops: " + e.getMessage());
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shops_error", "❌ Erreur lors de la récupération des shops.")).queue();
+                plugin.getLogger().warning("Error while getting shops: " + e.getMessage());
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shops_error", "❌ Error while getting shops.")).queue();
             }
         });
     }
@@ -389,7 +389,7 @@ public class DiscordSRVManager {
                                 String itemName = getItemDisplayName(shopId, itemId);
                                 String shopName = getShopDisplayName(shopId);
                                 
-                                lowStockItems.append(plugin.getLangConfig().getDiscordMessage("discord.commands.lowstock.item_format", "⚠️ **%item%** dans %shop%: %stock%",
+                                lowStockItems.append(plugin.getLangConfig().getDiscordMessage("discord.commands.lowstock.item_format", "⚠️ **%item%** in %shop%: %stock%",
                                     new String[]{"%item%", itemName}, new String[]{"%shop%", shopName}, new String[]{"%stock%", String.valueOf(stock)})).append("\n");
                                 count++;
                                 
@@ -401,22 +401,22 @@ public class DiscordSRVManager {
                 }
                 
                 if (lowStockItems.length() == 0) {
-                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.lowstock.no_items", "✅ Aucun item avec un stock faible trouvé !")).queue();
+                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.lowstock.no_items", "✅ No low-stock items found!")).queue();
                     return;
                 }
                 
                 EmbedBuilder embed = new EmbedBuilder()
-                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.lowstock.title", "⚠️ Items avec Stock Faible"))
+                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.lowstock.title", "⚠️ Low Stock Items"))
                     .setDescription(lowStockItems.toString())
                     .setColor(Color.ORANGE)
                     .setTimestamp(LocalDateTime.now())
-                    .setFooter(plugin.getLangConfig().getDiscordMessage("discord.commands.lowstock.footer", "Seuil: %threshold%", new String[]{"%threshold%", String.valueOf(lowStockThreshold)}));
+                    .setFooter(plugin.getLangConfig().getDiscordMessage("discord.commands.lowstock.footer", "Threshold: %threshold%", new String[]{"%threshold%", String.valueOf(lowStockThreshold)}));
                 
                 event.getChannel().sendMessage(embed.build()).queue();
                 
             } catch (Exception e) {
-                plugin.getLogger().warning("Erreur lors de la récupération du stock faible: " + e.getMessage());
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.lowstock_error", "❌ Erreur lors de la récupération du stock faible.")).queue();
+                plugin.getLogger().warning("Error while getting low-stock items: " + e.getMessage());
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.lowstock_error", "❌ Error while getting low-stock items.")).queue();
             }
         });
     }
@@ -457,7 +457,7 @@ public class DiscordSRVManager {
                 }
                 
                 if (results.isEmpty()) {
-                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.search.no_results", "❌ Aucun résultat trouvé pour: **%term%**", new String[]{"%term%", searchTerm})).queue();
+                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.search.no_results", "❌ No results found for: **%term%**", new String[]{"%term%", searchTerm})).queue();
                     return;
                 }
                 
@@ -467,37 +467,37 @@ public class DiscordSRVManager {
                 
                 for (int i = 0; i < maxResults; i++) {
                     SearchResult result = results.get(i);
-                    description.append(String.format("🏪 **%s** dans %s", result.itemName, result.shopName));
+                    description.append(String.format("🏪 **%s** in %s", result.itemName, result.shopName));
                     
                     if (result.buyPrice > 0 || result.sellPrice > 0) {
                         description.append(" - ");
                         if (result.buyPrice > 0) {
-                            description.append(String.format("Achat: %s", plugin.getPriceFormatter().formatPrice(result.buyPrice)));
+                            description.append(String.format("Buy: %s", plugin.getPriceFormatter().formatPrice(result.buyPrice)));
                         }
                         if (result.sellPrice > 0) {
                             if (result.buyPrice > 0) description.append(" | ");
-                            description.append(String.format("Vente: %s", plugin.getPriceFormatter().formatPrice(result.sellPrice)));
+                            description.append(String.format("Sell: %s", plugin.getPriceFormatter().formatPrice(result.sellPrice)));
                         }
                     }
                     description.append("\n");
                 }
                 
                 if (results.size() > maxResults) {
-                    description.append(plugin.getLangConfig().getDiscordMessage("discord.commands.search.more_results", "\n... et %count% autres résultats", new String[]{"%count%", String.valueOf(results.size() - maxResults)}));
+                    description.append(plugin.getLangConfig().getDiscordMessage("discord.commands.search.more_results", "\n... and %count% more results", new String[]{"%count%", String.valueOf(results.size() - maxResults)}));
                 }
                 
                 EmbedBuilder embed = new EmbedBuilder()
-                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.search.title", "🔍 Résultats de recherche: %term%", new String[]{"%term%", searchTerm}))
+                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.search.title", "🔍 Search results: %term%", new String[]{"%term%", searchTerm}))
                     .setDescription(description.toString())
                     .setColor(Color.CYAN)
                     .setTimestamp(LocalDateTime.now())
-                    .setFooter(plugin.getLangConfig().getDiscordMessage("discord.commands.search.footer", "Trouvé: %count% résultats", new String[]{"%count%", String.valueOf(results.size())}));
+                    .setFooter(plugin.getLangConfig().getDiscordMessage("discord.commands.search.footer", "Found: %count% results", new String[]{"%count%", String.valueOf(results.size())}));
                 
                 event.getChannel().sendMessageEmbeds(embed.build()).queue();
                 
             } catch (Exception e) {
-                plugin.getLogger().warning("Erreur lors de la recherche: " + e.getMessage());
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.search_error", "❌ Erreur lors de la recherche.")).queue();
+                plugin.getLogger().warning("Error while searching: " + e.getMessage());
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.search_error", "❌ Error while searching.")).queue();
             }
         });
     }
@@ -532,7 +532,7 @@ public class DiscordSRVManager {
                 }
                 
                 if (results.isEmpty()) {
-                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.compare.no_results", "❌ Aucun item trouvé pour: **%item%**", new String[]{"%item%", itemName})).queue();
+                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.compare.no_results", "❌ No items found for: **%item%**", new String[]{"%item%", itemName})).queue();
                     return;
                 }
                 
@@ -554,7 +554,7 @@ public class DiscordSRVManager {
                     description.append(String.format("🏪 **%s**\n", result.shopName));
                     
                     if (result.buyPrice > 0) {
-                        description.append(String.format("  💳 Achat: %s", plugin.getPriceFormatter().formatPrice(result.buyPrice)));
+                        description.append(String.format("  💳 Buy: %s", plugin.getPriceFormatter().formatPrice(result.buyPrice)));
                         if (result.buyPrice < bestBuyPrice) {
                             bestBuyPrice = result.buyPrice;
                             bestBuyShop = result.shopName;
@@ -563,7 +563,7 @@ public class DiscordSRVManager {
                     
                     if (result.sellPrice > 0) {
                         if (result.buyPrice > 0) description.append("\n");
-                        description.append(String.format("  💰 Vente: %s", plugin.getPriceFormatter().formatPrice(result.sellPrice)));
+                        description.append(String.format("  💰 Sell: %s", plugin.getPriceFormatter().formatPrice(result.sellPrice)));
                         if (result.sellPrice > bestSellPrice) {
                             bestSellPrice = result.sellPrice;
                             bestSellShop = result.shopName;
@@ -573,28 +573,28 @@ public class DiscordSRVManager {
                 }
                 
                 EmbedBuilder embed = new EmbedBuilder()
-                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.compare.title", "⚖️ Comparaison: %item%", new String[]{"%item%", results.get(0).itemName}))
+                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.compare.title", "⚖️ Comparison: %item%", new String[]{"%item%", results.get(0).itemName}))
                     .setDescription(description.toString())
                     .setColor(Color.ORANGE);
                 
                 if (bestBuyPrice < Double.MAX_VALUE) {
-                    embed.addField(plugin.getLangConfig().getDiscordMessage("discord.commands.compare.best_buy", "🏆 Meilleur prix d'achat"), 
+                    embed.addField(plugin.getLangConfig().getDiscordMessage("discord.commands.compare.best_buy", "🏆 Best buy price"), 
                         String.format("%s - %s", bestBuyShop, plugin.getPriceFormatter().formatPrice(bestBuyPrice)), true);
                 }
                 
                 if (bestSellPrice > 0) {
-                    embed.addField(plugin.getLangConfig().getDiscordMessage("discord.commands.compare.best_sell", "🏆 Meilleur prix de vente"), 
+                    embed.addField(plugin.getLangConfig().getDiscordMessage("discord.commands.compare.best_sell", "🏆 Best sell price"), 
                         String.format("%s - %s", bestSellShop, plugin.getPriceFormatter().formatPrice(bestSellPrice)), true);
                 }
                 
                 embed.setTimestamp(LocalDateTime.now())
-                     .setFooter(plugin.getLangConfig().getDiscordMessage("discord.commands.compare.footer", "Shops comparés: %count%", new String[]{"%count%", String.valueOf(results.size())}));
+                     .setFooter(plugin.getLangConfig().getDiscordMessage("discord.commands.compare.footer", "Shops compared: %count%", new String[]{"%count%", String.valueOf(results.size())}));
                 
                 event.getChannel().sendMessageEmbeds(embed.build()).queue();
                 
             } catch (Exception e) {
-                plugin.getLogger().warning("Erreur lors de la comparaison: " + e.getMessage());
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.compare_error", "❌ Erreur lors de la comparaison.")).queue();
+                plugin.getLogger().warning("Error while comparing: " + e.getMessage());
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.compare_error", "❌ Error while comparing.")).queue();
             }
         });
     }
@@ -625,7 +625,7 @@ public class DiscordSRVManager {
                 }
                 
                 if (results.isEmpty()) {
-                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.top.no_results", "❌ Aucun item avec prix trouvé.")).queue();
+                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.top.no_results", "❌ No priced items found.")).queue();
                     return;
                 }
                 
@@ -652,20 +652,20 @@ public class DiscordSRVManager {
                 }
                 
                 String titleKey = expensive ? "discord.commands.top.title_expensive" : "discord.commands.top.title_cheap";
-                String defaultTitle = expensive ? "🏆 Items les plus chers" : "🏆 Items les moins chers";
+                String defaultTitle = expensive ? "🏆 Most expensive items" : "🏆 Cheapest items";
                 
                 EmbedBuilder embed = new EmbedBuilder()
                     .setTitle(plugin.getLangConfig().getDiscordMessage(titleKey, defaultTitle))
                     .setDescription(description.toString())
                     .setColor(expensive ? Color.RED : Color.GREEN)
                     .setTimestamp(LocalDateTime.now())
-                    .setFooter(plugin.getLangConfig().getDiscordMessage("discord.commands.top.footer", "Top %count% sur %total% items", new String[]{"%count%", String.valueOf(maxResults)}, new String[]{"%total%", String.valueOf(results.size())}));
+                    .setFooter(plugin.getLangConfig().getDiscordMessage("discord.commands.top.footer", "Top %count% of %total% items", new String[]{"%count%", String.valueOf(maxResults)}, new String[]{"%total%", String.valueOf(results.size())}));
                 
                 event.getChannel().sendMessageEmbeds(embed.build()).queue();
                 
             } catch (Exception e) {
-                plugin.getLogger().warning("Erreur lors du classement: " + e.getMessage());
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.top_error", "❌ Erreur lors du classement.")).queue();
+                plugin.getLogger().warning("Error while building the ranking: " + e.getMessage());
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.top_error", "❌ Error while building the ranking.")).queue();
             }
         });
     }
@@ -682,8 +682,8 @@ public class DiscordSRVManager {
                     handleShopStats(event, target);
                 }
             } catch (Exception e) {
-                plugin.getLogger().warning("Erreur lors des statistiques: " + e.getMessage());
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.stats_error", "❌ Erreur lors de la récupération des statistiques.")).queue();
+                plugin.getLogger().warning("Error while getting statistics: " + e.getMessage());
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.stats_error", "❌ Error while getting statistics.")).queue();
             }
         });
     }
@@ -725,14 +725,14 @@ public class DiscordSRVManager {
         }
         
         EmbedBuilder embed = new EmbedBuilder()
-            .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.global_title", "📈 Statistiques Globales"))
+            .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.global_title", "📈 Global Statistics"))
             .setColor(Color.BLUE)
             .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.total_shops", "🏪 Total Shops"), String.valueOf(totalShops), true)
             .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.total_items", "📦 Total Items"), String.valueOf(totalItems), true)
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.stock_items", "📊 Items avec Stock"), String.valueOf(stockItems), true)
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.dynamic_items", "⚡ Items Dynamiques"), String.valueOf(dynamicItems), true)
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.low_stock_items", "⚠️ Stock Faible"), String.valueOf(lowStockItems), true)
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.total_value", "💰 Valeur Stock Total"), plugin.getPriceFormatter().formatPrice(totalStockValue), true)
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.stock_items", "📊 Items with Stock"), String.valueOf(stockItems), true)
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.dynamic_items", "⚡ Dynamic Items"), String.valueOf(dynamicItems), true)
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.low_stock_items", "⚠️ Low Stock"), String.valueOf(lowStockItems), true)
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.total_value", "💰 Total Stock Value"), plugin.getPriceFormatter().formatPrice(totalStockValue), true)
             .setTimestamp(LocalDateTime.now())
             .setFooter(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.footer", "DynaShop Stats"));
         
@@ -743,7 +743,7 @@ public class DiscordSRVManager {
         String actualShopId = findShopId(shopId);
         
         if (actualShopId == null) {
-            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shop_not_found", "❌ Shop non trouvé: %shop%", new String[]{"%shop%", shopId})).queue();
+            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shop_not_found", "❌ Shop not found: %shop%", new String[]{"%shop%", shopId})).queue();
             return;
         }
         
@@ -785,13 +785,13 @@ public class DiscordSRVManager {
         }
         
         EmbedBuilder embed = new EmbedBuilder()
-            .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.shop_title", "📈 Statistiques: %shop%", new String[]{"%shop%", shopName}))
+            .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.shop_title", "📈 Statistics: %shop%", new String[]{"%shop%", shopName}))
             .setColor(Color.GREEN)
             .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.total_items", "📦 Total Items"), String.valueOf(totalItems), true)
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.stock_items", "📊 Items avec Stock"), String.valueOf(stockItems), true)
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.dynamic_items", "⚡ Items Dynamiques"), String.valueOf(dynamicItems), true)
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.low_stock_items", "⚠️ Stock Faible"), String.valueOf(lowStockItems), true)
-            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.avg_price", "💰 Prix Moyen"), plugin.getPriceFormatter().formatPrice(avgPrice), true)
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.stock_items", "📊 Items with Stock"), String.valueOf(stockItems), true)
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.dynamic_items", "⚡ Dynamic Items"), String.valueOf(dynamicItems), true)
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.low_stock_items", "⚠️ Low Stock"), String.valueOf(lowStockItems), true)
+            .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.avg_price", "💰 Average Price"), plugin.getPriceFormatter().formatPrice(avgPrice), true)
             .setTimestamp(LocalDateTime.now())
             .setFooter(plugin.getLangConfig().getDiscordMessage("discord.commands.stats.footer", "DynaShop Stats"));
         
@@ -858,10 +858,10 @@ public class DiscordSRVManager {
                 String shopName = getShopDisplayName(shopId);
                 
                 EmbedBuilder embed = new EmbedBuilder()
-                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.announcements.restock.title", "🔄 Shop Restocké !"))
-                    .setDescription(plugin.getLangConfig().getDiscordMessage("discord.announcements.restock.description", "**%item%** a été restocké dans **%shop%**", new String[]{"%item%", itemName}, new String[]{"%shop%", shopName}))
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.announcements.restock.field_new_stock", "Nouveau Stock"), String.format("%d/%d", newStock, maxStock), true)
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.announcements.restock.field_percentage", "Pourcentage"), String.format("%.1f%%", (newStock * 100.0 / maxStock)), true)
+                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.announcements.restock.title", "🔄 Shop Restocked!"))
+                    .setDescription(plugin.getLangConfig().getDiscordMessage("discord.announcements.restock.description", "**%item%** has been restocked in **%shop%**", new String[]{"%item%", itemName}, new String[]{"%shop%", shopName}))
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.announcements.restock.field_new_stock", "New Stock"), String.format("%d/%d", newStock, maxStock), true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.announcements.restock.field_percentage", "Percentage"), String.format("%.1f%%", (newStock * 100.0 / maxStock)), true)
                     .setColor(Color.GREEN)
                     .setTimestamp(LocalDateTime.now())
                     .setFooter(plugin.getLangConfig().getDiscordMessage("discord.announcements.restock.footer", "DynaShop"), null);
@@ -897,10 +897,10 @@ public class DiscordSRVManager {
                 String titleKey = percentage < 5 ? "discord.announcements.lowstock.title_critical" : "discord.announcements.lowstock.title_warning";
                 
                 EmbedBuilder embed = new EmbedBuilder()
-                    .setTitle(plugin.getLangConfig().getDiscordMessage(titleKey, "⚠️ Stock Faible !"))
-                    .setDescription(plugin.getLangConfig().getDiscordMessage("discord.announcements.lowstock.description", "**%item%** dans **%shop%** a un stock faible", new String[]{"%item%", itemName}, new String[]{"%shop%", shopName}))
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.announcements.lowstock.field_current", "Stock Actuel"), String.format("%d/%d", currentStock, maxStock), true)
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.announcements.lowstock.field_percentage", "Pourcentage"), String.format("%.1f%%", percentage), true)
+                    .setTitle(plugin.getLangConfig().getDiscordMessage(titleKey, "⚠️ Low Stock!"))
+                    .setDescription(plugin.getLangConfig().getDiscordMessage("discord.announcements.lowstock.description", "**%item%** in **%shop%** is running low", new String[]{"%item%", itemName}, new String[]{"%shop%", shopName}))
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.announcements.lowstock.field_current", "Current Stock"), String.format("%d/%d", currentStock, maxStock), true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.announcements.lowstock.field_percentage", "Percentage"), String.format("%.1f%%", percentage), true)
                     .setColor(embedColor)
                     .setTimestamp(LocalDateTime.now())
                     .setFooter(plugin.getLangConfig().getDiscordMessage("discord.announcements.lowstock.footer", "DynaShop"), null);
@@ -931,7 +931,7 @@ public class DiscordSRVManager {
                 
                 String itemName = getItemDisplayName(shopId, itemId);
                 String shopName = getShopDisplayName(shopId);
-                String priceType = isBuy ? plugin.getLangConfig().getDiscordMessage("discord.announcements.price_change.type_buy", "achat") : plugin.getLangConfig().getDiscordMessage("discord.announcements.price_change.type_sell", "vente");
+                String priceType = isBuy ? plugin.getLangConfig().getDiscordMessage("discord.announcements.price_change.type_buy", "buy") : plugin.getLangConfig().getDiscordMessage("discord.announcements.price_change.type_sell", "sell");
                 
                 boolean isIncrease = newPrice > oldPrice;
                 String titleKey = isIncrease ? "discord.announcements.price_change.title_increase" : "discord.announcements.price_change.title_decrease";
@@ -939,12 +939,12 @@ public class DiscordSRVManager {
                 Color embedColor = isIncrease ? Color.GREEN : Color.RED;
                 
                 EmbedBuilder embed = new EmbedBuilder()
-                    .setTitle(plugin.getLangConfig().getDiscordMessage(titleKey, "📈 Changement de Prix !"))
-                    .setDescription(plugin.getLangConfig().getDiscordMessage(descriptionKey, "Le prix de **%type%** de **%item%** dans **%shop%** a augmenté", 
+                    .setTitle(plugin.getLangConfig().getDiscordMessage(titleKey, "📈 Price Change!"))
+                    .setDescription(plugin.getLangConfig().getDiscordMessage(descriptionKey, isIncrease ? "The **%type%** price of **%item%** in **%shop%** went up" : "The **%type%** price of **%item%** in **%shop%** went down", 
                         new String[]{"%type%", priceType}, new String[]{"%item%", itemName}, new String[]{"%shop%", shopName}))
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.announcements.price_change.field_old_price", "Ancien Prix"), plugin.getPriceFormatter().formatPrice(oldPrice), true)
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.announcements.price_change.field_new_price", "Nouveau Prix"), plugin.getPriceFormatter().formatPrice(newPrice), true)
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.announcements.price_change.field_change", "Changement"), String.format("%.1f%%", changePercent), true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.announcements.price_change.field_old_price", "Old Price"), plugin.getPriceFormatter().formatPrice(oldPrice), true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.announcements.price_change.field_new_price", "New Price"), plugin.getPriceFormatter().formatPrice(newPrice), true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.announcements.price_change.field_change", "Change"), String.format("%.1f%%", changePercent), true)
                     .setColor(embedColor)
                     .setTimestamp(LocalDateTime.now())
                     .setFooter(plugin.getLangConfig().getDiscordMessage("discord.announcements.price_change.footer", "DynaShop"), null);
@@ -965,7 +965,7 @@ public class DiscordSRVManager {
     private void handleReloadCommand(DiscordGuildMessageReceivedEvent event) {
         // Vérifier les permissions (basique pour Discord)
         if (!hasAdminPermission(event)) {
-            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.no_permission", "❌ Vous n'avez pas la permission d'utiliser cette commande.")).queue();
+            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.no_permission", "❌ You don't have permission to use this command.")).queue();
             return;
         }
         
@@ -975,16 +975,16 @@ public class DiscordSRVManager {
                 loadConfig();
                 
                 EmbedBuilder embed = new EmbedBuilder()
-                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.reload.title", "🔄 Configuration Rechargée"))
-                    .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.reload.description", "La configuration de DynaShop a été rechargée avec succès !"))
+                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.reload.title", "🔄 Configuration Reloaded"))
+                    .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.reload.description", "DynaShop configuration reloaded successfully!"))
                     .setColor(Color.GREEN)
                     .setTimestamp(LocalDateTime.now());
                 
                 event.getChannel().sendMessageEmbeds(embed.build()).queue();
                 
             } catch (Exception e) {
-                plugin.getLogger().warning("Erreur lors du rechargement: " + e.getMessage());
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.reload_error", "❌ Erreur lors du rechargement de la configuration.")).queue();
+                plugin.getLogger().warning("Error while reloading: " + e.getMessage());
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.reload_error", "❌ Error while reloading the configuration.")).queue();
             }
         });
     }
@@ -998,7 +998,7 @@ public class DiscordSRVManager {
                 String actualShopId = findShopId(shopId);
                 
                 if (actualShopId == null) {
-                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shop_not_found", "❌ Shop non trouvé: %shop%", new String[]{"%shop%", shopId})).queue();
+                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shop_not_found", "❌ Shop not found: %shop%", new String[]{"%shop%", shopId})).queue();
                     return;
                 }
                 
@@ -1043,18 +1043,18 @@ public class DiscordSRVManager {
                 if (!topItems.isEmpty()) {
                     popularItems.append(String.join("\n", topItems));
                 } else {
-                    popularItems.append(plugin.getLangConfig().getDiscordMessage("discord.commands.info.no_items", "Aucun item disponible"));
+                    popularItems.append(plugin.getLangConfig().getDiscordMessage("discord.commands.info.no_items", "No items available"));
                 }
                 
                 EmbedBuilder embed = new EmbedBuilder()
-                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.info.title", "🏪 Informations: %shop%", new String[]{"%shop%", shopName}))
-                    .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.info.description", "Détails complets du shop **%shop%**", new String[]{"%shop%", shopName}))
+                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.info.title", "🏪 Info: %shop%", new String[]{"%shop%", shopName}))
+                    .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.info.description", "Full details for shop **%shop%**", new String[]{"%shop%", shopName}))
                     .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.info.field_total_items", "📦 Total Items"), String.valueOf(totalItems), true)
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.info.field_stock_items", "📊 Items avec Stock"), String.valueOf(stockItems), true)
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.info.field_dynamic_items", "⚡ Items Dynamiques"), String.valueOf(dynamicItems), true)
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.info.field_low_stock", "⚠️ Stock Faible"), String.valueOf(lowStockItems), true)
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.info.field_total_value", "💰 Valeur Totale"), plugin.getPriceFormatter().formatPrice(totalValue), true)
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.info.field_popular_items", "🔥 Items Populaires"), popularItems.toString(), false)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.info.field_stock_items", "📊 Items with Stock"), String.valueOf(stockItems), true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.info.field_dynamic_items", "⚡ Dynamic Items"), String.valueOf(dynamicItems), true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.info.field_low_stock", "⚠️ Low Stock"), String.valueOf(lowStockItems), true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.info.field_total_value", "💰 Total Value"), plugin.getPriceFormatter().formatPrice(totalValue), true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.info.field_popular_items", "🔥 Popular Items"), popularItems.toString(), false)
                     .setColor(Color.BLUE)
                     .setTimestamp(LocalDateTime.now())
                     .setFooter(plugin.getLangConfig().getDiscordMessage("discord.commands.info.footer", "Shop ID: %id%", new String[]{"%id%", actualShopId}));
@@ -1062,8 +1062,8 @@ public class DiscordSRVManager {
                 event.getChannel().sendMessageEmbeds(embed.build()).queue();
                 
             } catch (Exception e) {
-                plugin.getLogger().warning("Erreur lors de la récupération des informations: " + e.getMessage());
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.info_error", "❌ Erreur lors de la récupération des informations.")).queue();
+                plugin.getLogger().warning("Error while getting shop info: " + e.getMessage());
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.info_error", "❌ Error while getting shop info.")).queue();
             }
         });
     }
@@ -1073,7 +1073,7 @@ public class DiscordSRVManager {
      */
     private void handleAdminCommand(DiscordGuildMessageReceivedEvent event, String action, String shopId, String itemId) {
         if (!hasAdminPermission(event)) {
-            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.no_permission", "❌ Vous n'avez pas la permission d'utiliser cette commande.")).queue();
+            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.no_permission", "❌ You don't have permission to use this command.")).queue();
             return;
         }
         
@@ -1102,8 +1102,8 @@ public class DiscordSRVManager {
                     }
                 }
             } catch (Exception e) {
-                plugin.getLogger().warning("Erreur lors de l'action admin: " + e.getMessage());
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.admin_error", "❌ Erreur lors de l'exécution de la commande admin.")).queue();
+                plugin.getLogger().warning("Error during admin action: " + e.getMessage());
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.admin_error", "❌ Error while running the admin command.")).queue();
             }
         });
     }
@@ -1118,7 +1118,7 @@ public class DiscordSRVManager {
                 String actualItemId = findItemId(actualShopId, itemId);
                 
                 if (actualShopId == null || actualItemId == null) {
-                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shop_or_item_not_found", "❌ Shop ou item non trouvé.")).queue();
+                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shop_or_item_not_found", "❌ Shop or item not found.")).queue();
                     return;
                 }
                 
@@ -1128,33 +1128,33 @@ public class DiscordSRVManager {
                 // Récupérer les données historiques (simulation car pas d'historique réel)
                 var price = plugin.getDynaShopListener().getOrLoadPrice(null, actualShopId, actualItemId, null, new HashSet<>(), new HashMap<>());
                 if (price == null) {
-                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.price_error", "❌ Impossible de récupérer les prix pour cet item.")).queue();
+                    event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.price_error", "❌ Could not get prices for this item.")).queue();
                     return;
                 }
                 
                 // Simuler des données de tendance
                 String trend = "→"; // Stable par défaut
                 Color trendColor = Color.GRAY;
-                String trendText = plugin.getLangConfig().getDiscordMessage("discord.commands.trend.stable", "Prix stable");
+                String trendText = plugin.getLangConfig().getDiscordMessage("discord.commands.trend.stable", "Stable price");
                 
                 // Ici, vous pourriez implémenter une vraie logique de tendance
                 // basée sur un historique de prix stocké
                 
                 EmbedBuilder embed = new EmbedBuilder()
-                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.trend.title", "📊 Tendance: %item%", new String[]{"%item%", itemName}))
+                    .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.trend.title", "📊 Trend: %item%", new String[]{"%item%", itemName}))
                     .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.trend.description", "Shop: **%shop%**", new String[]{"%shop%", shopName}))
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.trend.field_current_buy", "💳 Prix d'achat actuel"), plugin.getPriceFormatter().formatPrice(price.getBuyPrice()), true)
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.trend.field_current_sell", "💰 Prix de vente actuel"), plugin.getPriceFormatter().formatPrice(price.getSellPrice()), true)
-                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.trend.field_trend", "📈 Tendance"), trend + " " + trendText, true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.trend.field_current_buy", "💳 Current buy price"), plugin.getPriceFormatter().formatPrice(price.getBuyPrice()), true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.trend.field_current_sell", "💰 Current sell price"), plugin.getPriceFormatter().formatPrice(price.getSellPrice()), true)
+                    .addField(plugin.getLangConfig().getDiscordMessage("discord.commands.trend.field_trend", "📈 Trend"), trend + " " + trendText, true)
                     .setColor(trendColor)
                     .setTimestamp(LocalDateTime.now())
-                    .setFooter(plugin.getLangConfig().getDiscordMessage("discord.commands.trend.footer", "Données basées sur les 24 dernières heures"));
+                    .setFooter(plugin.getLangConfig().getDiscordMessage("discord.commands.trend.footer", "Based on the last 24 hours"));
                 
                 event.getChannel().sendMessageEmbeds(embed.build()).queue();
                 
             } catch (Exception e) {
-                plugin.getLogger().warning("Erreur lors de la récupération des tendances: " + e.getMessage());
-                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.trend_error", "❌ Erreur lors de la récupération des tendances.")).queue();
+                plugin.getLogger().warning("Error while getting trends: " + e.getMessage());
+                event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.trend_error", "❌ Error while getting trends.")).queue();
             }
         });
     }
@@ -1163,7 +1163,7 @@ public class DiscordSRVManager {
      * Méthode pour trouver une commande similaire
      */
     private String findSimilarCommand(String input) {
-        String[] commands = {"prix", "stock", "shops", "lowstock", "search", "compare", "top", "stats", "help", "reload", "info", "admin", "trend"};
+        String[] commands = {"prices", "stock", "shops", "lowstock", "search", "compare", "top", "stats", "help", "reload", "info", "admin", "trend"};
         String bestMatch = null;
         int bestScore = Integer.MAX_VALUE;
         
@@ -1224,7 +1224,7 @@ public class DiscordSRVManager {
         String actualItemId = findItemId(actualShopId, itemId);
         
         if (actualShopId == null || actualItemId == null) {
-            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shop_or_item_not_found", "❌ Shop ou item non trouvé.")).queue();
+            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shop_or_item_not_found", "❌ Shop or item not found.")).queue();
             return;
         }
         
@@ -1239,8 +1239,8 @@ public class DiscordSRVManager {
             String shopName = getShopDisplayName(actualShopId);
             
             EmbedBuilder embed = new EmbedBuilder()
-                .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.admin.restock_success", "✅ Restock Effectué"))
-                .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.admin.restock_description", "**%item%** dans **%shop%** a été restocké à %stock%", 
+                .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.admin.restock_success", "✅ Restock Complete"))
+                .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.admin.restock_description", "**%item%** in **%shop%** has been restocked to %stock%", 
                     new String[]{"%item%", itemName}, new String[]{"%shop%", shopName}, new String[]{"%stock%", String.valueOf(maxStock)}))
                 .setColor(Color.GREEN)
                 .setTimestamp(LocalDateTime.now());
@@ -1248,8 +1248,8 @@ public class DiscordSRVManager {
             event.getChannel().sendMessageEmbeds(embed.build()).queue();
             
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors du restock admin: " + e.getMessage());
-            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.admin_restock_error", "❌ Erreur lors du restock.")).queue();
+            plugin.getLogger().warning("Error during admin restock: " + e.getMessage());
+            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.admin_restock_error", "❌ Error while restocking.")).queue();
         }
     }
     
@@ -1260,7 +1260,7 @@ public class DiscordSRVManager {
         String actualShopId = findShopId(shopId);
         
         if (actualShopId == null) {
-            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shop_not_found", "❌ Shop non trouvé: %shop%", new String[]{"%shop%", shopId})).queue();
+            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.shop_not_found", "❌ Shop not found: %shop%", new String[]{"%shop%", shopId})).queue();
             return;
         }
         
@@ -1279,8 +1279,8 @@ public class DiscordSRVManager {
             String shopName = getShopDisplayName(actualShopId);
             
             EmbedBuilder embed = new EmbedBuilder()
-                .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.admin.clear_success", "✅ Shop Vidé"))
-                .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.admin.clear_description", "**%shop%** a été vidé. %count% items ont été remis à zéro.", 
+                .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.admin.clear_success", "✅ Shop Cleared"))
+                .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.admin.clear_description", "**%shop%** has been cleared. %count% items were reset to zero.", 
                     new String[]{"%shop%", shopName}, new String[]{"%count%", String.valueOf(clearedItems)}))
                 .setColor(Color.ORANGE)
                 .setTimestamp(LocalDateTime.now());
@@ -1288,8 +1288,8 @@ public class DiscordSRVManager {
             event.getChannel().sendMessageEmbeds(embed.build()).queue();
             
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors du clear admin: " + e.getMessage());
-            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.admin_clear_error", "❌ Erreur lors du vidage.")).queue();
+            plugin.getLogger().warning("Error during admin clear: " + e.getMessage());
+            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.admin_clear_error", "❌ Error while clearing the shop.")).queue();
         }
     }
     
@@ -1300,16 +1300,16 @@ public class DiscordSRVManager {
         try {
             // Confirmer l'action dangereuse
             EmbedBuilder embed = new EmbedBuilder()
-                .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.admin.reset_confirm", "⚠️ Confirmation Reset"))
-                .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.admin.reset_description", "Cette action va remettre à zéro TOUS les stocks de TOUS les shops.\n**Cette action est irréversible !**\n\nPour confirmer, utilisez: `!dynashop admin reset CONFIRM`"))
+                .setTitle(plugin.getLangConfig().getDiscordMessage("discord.commands.admin.reset_confirm", "⚠️ Confirm Reset"))
+                .setDescription(plugin.getLangConfig().getDiscordMessage("discord.commands.admin.reset_description", "This will reset ALL stock in ALL shops to zero.\n**This cannot be undone!**\n\nTo confirm, use: `!dynashop admin reset CONFIRM`"))
                 .setColor(Color.RED)
                 .setTimestamp(LocalDateTime.now());
             
             event.getChannel().sendMessageEmbeds(embed.build()).queue();
             
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors du reset admin: " + e.getMessage());
-            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.admin_reset_error", "❌ Erreur lors du reset.")).queue();
+            plugin.getLogger().warning("Error during admin reset: " + e.getMessage());
+            event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage("discord.commands.errors.admin_reset_error", "❌ Error while resetting.")).queue();
         }
     }
     
@@ -1320,7 +1320,7 @@ public class DiscordSRVManager {
             Guild guild = DiscordUtil.getJda().getGuilds().get(0); // Premier serveur
             return guild.getTextChannelById(channelId);
         } catch (Exception e) {
-            plugin.getLogger().warning("Impossible de récupérer le canal Discord: " + e.getMessage());
+            plugin.getLogger().warning("Could not get the Discord channel: " + e.getMessage());
             return null;
         }
     }
@@ -1401,7 +1401,7 @@ public class DiscordSRVManager {
             return formatted.toString().trim();
             
         } catch (Exception e) {
-            plugin.getLogger().fine("Erreur lors de la récupération du nom d'item: " + e.getMessage());
+            plugin.getLogger().fine("Error while getting item name: " + e.getMessage());
             return itemId;
         }
     }

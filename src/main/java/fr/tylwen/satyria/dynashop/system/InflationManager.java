@@ -175,7 +175,7 @@ public class InflationManager {
                 }
             }
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "Erreur lors de la récupération des statistiques de transactions", e);
+            plugin.getLogger().log(Level.WARNING, "Error while fetching transaction statistics", e);
         }
 
         double transactionInflation = 1.0 + (transactionCount * transactionMultiplier / 100.0);
@@ -228,7 +228,7 @@ public class InflationManager {
             }
             return total;
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors du calcul de la masse monétaire: " + e.getMessage());
+            plugin.getLogger().warning("Error while calculating the money supply: " + e.getMessage());
             return 0.0;
         }
     }

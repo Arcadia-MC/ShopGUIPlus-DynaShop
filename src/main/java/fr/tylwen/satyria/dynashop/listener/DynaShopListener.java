@@ -782,10 +782,10 @@ public class DynaShopListener implements Listener {
                 // Traiter l'item lié
                 processLinkedItem(linkedShopID, linkedItemID, itemStack, action, amount, shopID, itemID);
             } else {
-                plugin.getLogger().warning("Format de lien invalide pour " + shopID + ":" + itemID + ": " + linkedItemRef);
+                plugin.getLogger().warning("Invalid link format for " + shopID + ":" + itemID + ": " + linkedItemRef);
             }
         } else {
-            plugin.getLogger().warning("Pas de référence de lien trouvée pour " + shopID + ":" + itemID);
+            plugin.getLogger().warning("No link reference found for " + shopID + ":" + itemID);
         }
     }
     
@@ -935,7 +935,7 @@ public class DynaShopListener implements Listener {
         if (visitedItems.contains(itemKey)) {
             DynamicPrice last = lastResults.get(itemKey);
             if (last != null) return;
-            plugin.getLogger().warning("Cycle détecté pour " + itemKey + " (lien ou recette) !");
+            plugin.getLogger().warning("Cycle detected for " + itemKey + " (link or recipe)!");
             return;
         }
         visitedItems.add(itemKey);
@@ -1124,7 +1124,7 @@ public class DynaShopListener implements Listener {
         if (visited.contains(key)) {
             DynamicPrice last = lastResults.get(key);
             if (last != null) return last;
-            plugin.getLogger().warning("Cycle détecté pour " + key + " (lien ou recette) !");
+            plugin.getLogger().warning("Cycle detected for " + key + " (link or recipe)!");
             return null;
         }
         visited.add(key);
@@ -1156,7 +1156,7 @@ public class DynaShopListener implements Listener {
             // En cas d'erreur, essayer d'utiliser une valeur précédente
             DynamicPrice last = lastResults.get(key);
             if (last != null) return last;
-            plugin.getLogger().warning("Erreur lors du calcul du prix pour " + key + " : " + e.getMessage());
+            plugin.getLogger().warning("Error while calculating the price for " + key + " : " + e.getMessage());
             return null;
         } finally {
             visited.remove(key);

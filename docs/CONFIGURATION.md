@@ -5,7 +5,8 @@ Files in `plugins/ShopGUIPlus-DynaShop/`:
 | File | Purpose |
 |---|---|
 | `config.yml` | Plugin settings (this page) |
-| `lang.yml` | Messages and placeholder texts |
+| `lang.yml` | Messages and placeholder texts (English) |
+| `lang_fr.yml` | The same messages in French. To use them, delete `lang.yml` and rename this file to `lang.yml` |
 | `translations/translations_<lang>.yml` | Item names per language (used by the API's `lang` parameter) |
 | `pricing-overrides.yml` | Runtime dynamic-pricing switches written by `/dynashop pricing` and the API. Edit with the command, not by hand |
 | `api-token.txt` | Auto-generated API token (only when `api.auth.token` is empty) |
@@ -14,6 +15,8 @@ Files in `plugins/ShopGUIPlus-DynaShop/`:
 Item behaviour (modes, prices, stock, limits) is configured in the **ShopGUI+ shop files**: see [DYNAMIC_PRICING.md](DYNAMIC_PRICING.md).
 
 After editing, run `/dynashop reload`. It reloads config.yml, lang.yml, the shop files, the pricing switches and restarts the API.
+
+**lang.yml updates itself.** At startup, messages added in a new version are appended to your `lang.yml`, and the file's `language` key (`en` or `fr`) says which defaults to use. Your own wording is never replaced. The previous file is kept as `lang.yml.bak` whenever DynaShop rewrites it.
 
 ---
 

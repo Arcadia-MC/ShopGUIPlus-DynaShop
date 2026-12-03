@@ -61,13 +61,13 @@ public class LimitSubCommand implements SubCommand {
     
     private boolean handleResetCommand(CommandSender sender, String[] args) {
         if (args.length < 2) {
-            sender.sendMessage(ChatColor.RED + "Usage: /dynashop limit reset <joueur> [shopID] [itemID]");
+            sender.sendMessage(ChatColor.RED + "Usage: /dynashop limit reset <player> [shopID] [itemID]");
             return true;
         }
         
         Player target = Bukkit.getPlayer(args[1]);
         if (target == null) {
-            sender.sendMessage(ChatColor.RED + "Joueur non trouvé.");
+            sender.sendMessage(ChatColor.RED + "Player not found.");
             return true;
         }
         
@@ -79,17 +79,17 @@ public class LimitSubCommand implements SubCommand {
             plugin.getTransactionLimiter().resetLimits(target, shopID, itemID)
                 .thenAccept(success -> {
                     if (Boolean.TRUE.equals(success)) {
-                        sender.sendMessage(ChatColor.GREEN + "Limites réinitialisées pour " + target.getName() + " sur " + shopID + ":" + itemID);
+                        sender.sendMessage(ChatColor.GREEN + "Limits reset for " + target.getName() + " in " + shopID + ":" + itemID);
                     } else {
-                        sender.sendMessage(ChatColor.RED + "Erreur lors de la réinitialisation des limites.");
+                        sender.sendMessage(ChatColor.RED + "Error while resetting limits.");
                     }
                 });
         } else {
             // Réinitialiser toutes les limites du joueur
             plugin.getTransactionLimiter().resetAllLimits(target.getUniqueId())
                 .thenAccept(count -> {
-                    sender.sendMessage(ChatColor.GREEN + "Toutes les limites de " + target.getName() + 
-                                    " ont été réinitialisées (" + count + " entrées affectées).");
+                    sender.sendMessage(ChatColor.GREEN + "All limits for " + target.getName() + 
+                                    " have been reset (" + count + " entries affected).");
                 });
         }
         
@@ -98,13 +98,13 @@ public class LimitSubCommand implements SubCommand {
     
     private boolean handleInfoCommand(CommandSender sender, String[] args) {
         if (args.length < 2) {
-            sender.sendMessage(ChatColor.RED + "Usage: /dynashop limit info <joueur> [shopID] [itemID]");
+            sender.sendMessage(ChatColor.RED + "Usage: /dynashop limit info <player> [shopID] [itemID]");
             return true;
         }
         
         Player target = Bukkit.getPlayer(args[1]);
         if (target == null) {
-            sender.sendMessage(ChatColor.RED + "Joueur non trouvé.");
+            sender.sendMessage(ChatColor.RED + "Player not found.");
             return true;
         }
         
@@ -116,54 +116,54 @@ public class LimitSubCommand implements SubCommand {
             // Vérifier les limites pour l'achat
             LimitCacheEntry buyLimit = plugin.getTransactionLimiter().getTransactionLimit(target, shopID, itemID, true);
             if (buyLimit != null && buyLimit.getLimit() > 0) {
-                sender.sendMessage(ChatColor.YELLOW + "Limites d'achat pour " + target.getName() + " sur " + shopID + ":" + itemID + ":");
-                sender.sendMessage(ChatColor.YELLOW + "  Limite totale: " + ChatColor.WHITE + buyLimit.baseLimit);
-                sender.sendMessage(ChatColor.YELLOW + "  Restant: " + ChatColor.WHITE + buyLimit.remaining);
+                sender.sendMessage(ChatColor.YELLOW + "Buy limits for " + target.getName() + " in " + shopID + ":" + itemID + ":");
+                sender.sendMessage(ChatColor.YELLOW + "  Total limit: " + ChatColor.WHITE + buyLimit.baseLimit);
+                sender.sendMessage(ChatColor.YELLOW + "  Remaining: " + ChatColor.WHITE + buyLimit.remaining);
                 
                 if (buyLimit.nextAvailable > 0) {
                     String formattedTime = formatTime(buyLimit.nextAvailable / 1000);
-                    sender.sendMessage(ChatColor.YELLOW + "  Prochain reset dans: " + ChatColor.WHITE + formattedTime);
+                    sender.sendMessage(ChatColor.YELLOW + "  Next reset in: " + ChatColor.WHITE + formattedTime);
                 } else {
-                    sender.sendMessage(ChatColor.YELLOW + "  Prochain reset: " + ChatColor.WHITE + "Disponible");
+                    sender.sendMessage(ChatColor.YELLOW + "  Next reset: " + ChatColor.WHITE + "Available");
                 }
             } else {
-                sender.sendMessage(ChatColor.YELLOW + "Aucune limite d'achat définie pour " + shopID + ":" + itemID);
+                sender.sendMessage(ChatColor.YELLOW + "No buy limit set for " + shopID + ":" + itemID);
             }
             
             // Vérifier les limites pour la vente
             LimitCacheEntry sellLimit = plugin.getTransactionLimiter().getTransactionLimit(target, shopID, itemID, false);
             if (sellLimit != null && sellLimit.getLimit() > 0) {
-                sender.sendMessage(ChatColor.YELLOW + "Limites de vente pour " + target.getName() + " sur " + shopID + ":" + itemID + ":");
-                sender.sendMessage(ChatColor.YELLOW + "  Limite totale: " + ChatColor.WHITE + sellLimit.baseLimit);
-                sender.sendMessage(ChatColor.YELLOW + "  Restant: " + ChatColor.WHITE + sellLimit.remaining);
+                sender.sendMessage(ChatColor.YELLOW + "Sell limits for " + target.getName() + " in " + shopID + ":" + itemID + ":");
+                sender.sendMessage(ChatColor.YELLOW + "  Total limit: " + ChatColor.WHITE + sellLimit.baseLimit);
+                sender.sendMessage(ChatColor.YELLOW + "  Remaining: " + ChatColor.WHITE + sellLimit.remaining);
                 if (sellLimit.nextAvailable > 0) {
                     String formattedTime = formatTime(sellLimit.nextAvailable / 1000);
-                    sender.sendMessage(ChatColor.YELLOW + "  Prochain reset dans: " + ChatColor.WHITE + formattedTime);
+                    sender.sendMessage(ChatColor.YELLOW + "  Next reset in: " + ChatColor.WHITE + formattedTime);
                 } else {
-                    sender.sendMessage(ChatColor.YELLOW + "  Prochain reset: " + ChatColor.WHITE + "Disponible");
+                    sender.sendMessage(ChatColor.YELLOW + "  Next reset: " + ChatColor.WHITE + "Available");
                 }
             } else {
-                sender.sendMessage(ChatColor.YELLOW + "Aucune limite de vente définie pour " + shopID + ":" + itemID);
+                sender.sendMessage(ChatColor.YELLOW + "No sell limit set for " + shopID + ":" + itemID);
             }
         } else {
             // Afficher les statistiques générales pour le joueur
             plugin.getTransactionLimiter().getStatistics().thenAccept(stats -> {
-                sender.sendMessage(ChatColor.YELLOW + "Statistiques globales pour " + target.getName() + ":");
+                sender.sendMessage(ChatColor.YELLOW + "Global statistics for " + target.getName() + ":");
                 
                 if (stats.containsKey("total_records")) {
-                    sender.sendMessage(ChatColor.YELLOW + "  Transactions totales: " + ChatColor.WHITE + stats.get("total_records"));
+                    sender.sendMessage(ChatColor.YELLOW + "  Total transactions: " + ChatColor.WHITE + stats.get("total_records"));
                 }
                 
                 if (stats.containsKey("count_buy")) {
-                    sender.sendMessage(ChatColor.YELLOW + "  Achats: " + ChatColor.WHITE + stats.get("count_buy"));
+                    sender.sendMessage(ChatColor.YELLOW + "  Buys: " + ChatColor.WHITE + stats.get("count_buy"));
                 }
                 
                 if (stats.containsKey("count_sell")) {
-                    sender.sendMessage(ChatColor.YELLOW + "  Ventes: " + ChatColor.WHITE + stats.get("count_sell"));
+                    sender.sendMessage(ChatColor.YELLOW + "  Sells: " + ChatColor.WHITE + stats.get("count_sell"));
                 }
                 
                 if (stats.containsKey("oldest_record")) {
-                    sender.sendMessage(ChatColor.YELLOW + "  Plus ancienne transaction: " + ChatColor.WHITE + stats.get("oldest_record"));
+                    sender.sendMessage(ChatColor.YELLOW + "  Oldest transaction: " + ChatColor.WHITE + stats.get("oldest_record"));
                 }
             });
         }
@@ -173,17 +173,17 @@ public class LimitSubCommand implements SubCommand {
     
     private boolean handleResetAllCommand(CommandSender sender, String[] args) {
         if (args.length < 2) {
-            sender.sendMessage(ChatColor.RED + "Usage: /dynashop limit resetall <all|joueur>");
+            sender.sendMessage(ChatColor.RED + "Usage: /dynashop limit resetall <all|player>");
             return true;
         }
         
         String target = args[1].toLowerCase();
         
         if ("all".equals(target)) {
-            sender.sendMessage(ChatColor.YELLOW + "Réinitialisation de toutes les limites pour tous les joueurs...");
+            sender.sendMessage(ChatColor.YELLOW + "Resetting all limits for all players...");
             // plugin.getTransactionLimiter().cleanupExpiredTransactions();
             plugin.getTransactionLimiter().resetAllLimits();
-            sender.sendMessage(ChatColor.GREEN + "Toutes les limites ont été réinitialisées.");
+            sender.sendMessage(ChatColor.GREEN + "All limits have been reset.");
         } else {
             Player targetPlayer = Bukkit.getPlayer(target);
             if (targetPlayer == null) {
@@ -193,21 +193,21 @@ public class LimitSubCommand implements SubCommand {
                     targetUUID = UUID.fromString(target);
                 } catch (IllegalArgumentException e) {
                     // Ce n'est pas un UUID valide
-                    sender.sendMessage(ChatColor.RED + "Joueur non trouvé.");
+                    sender.sendMessage(ChatColor.RED + "Player not found.");
                     return true;
                 }
                 
                 final UUID finalUUID = targetUUID;
                 plugin.getTransactionLimiter().resetAllLimits(finalUUID)
                     .thenAccept(count -> {
-                        sender.sendMessage(ChatColor.GREEN + "Toutes les limites du joueur UUID:" + finalUUID + 
-                                          " ont été réinitialisées (" + count + " entrées affectées).");
+                        sender.sendMessage(ChatColor.GREEN + "All limits for player UUID:" + finalUUID + 
+                                          " have been reset (" + count + " entries affected).");
                     });
             } else {
                 plugin.getTransactionLimiter().resetAllLimits(targetPlayer.getUniqueId())
                     .thenAccept(count -> {
-                        sender.sendMessage(ChatColor.GREEN + "Toutes les limites de " + targetPlayer.getName() + 
-                                          " ont été réinitialisées (" + count + " entrées affectées).");
+                        sender.sendMessage(ChatColor.GREEN + "All limits for " + targetPlayer.getName() + 
+                                          " have been reset (" + count + " entries affected).");
                     });
             }
         }
@@ -216,21 +216,21 @@ public class LimitSubCommand implements SubCommand {
     }
     
     private void showUsage(CommandSender sender) {
-        sender.sendMessage(ChatColor.YELLOW + "=== Commandes de gestion des limites ===");
-        sender.sendMessage(ChatColor.YELLOW + "/dynashop limit reset <joueur> [shopID] [itemID]" + ChatColor.GRAY + " - Réinitialise les limites");
-        sender.sendMessage(ChatColor.YELLOW + "/dynashop limit info <joueur> [shopID] [itemID]" + ChatColor.GRAY + " - Affiche les informations sur les limites");
-        sender.sendMessage(ChatColor.YELLOW + "/dynashop limit resetall <all|joueur>" + ChatColor.GRAY + " - Réinitialise toutes les limites");
+        sender.sendMessage(ChatColor.YELLOW + "=== Limit management commands ===");
+        sender.sendMessage(ChatColor.YELLOW + "/dynashop limit reset <player> [shopID] [itemID]" + ChatColor.GRAY + " - Reset limits");
+        sender.sendMessage(ChatColor.YELLOW + "/dynashop limit info <player> [shopID] [itemID]" + ChatColor.GRAY + " - Show limit information");
+        sender.sendMessage(ChatColor.YELLOW + "/dynashop limit resetall <all|player>" + ChatColor.GRAY + " - Reset all limits");
     }
     
     private String formatTime(long seconds) {
         if (seconds < 60) {
-            return seconds + " secondes";
+            return seconds + " seconds";
         } else if (seconds < 3600) {
-            return (seconds / 60) + " minutes " + (seconds % 60) + " secondes";
+            return (seconds / 60) + " minutes " + (seconds % 60) + " seconds";
         } else if (seconds < 86400) {
-            return (seconds / 3600) + " heures " + ((seconds % 3600) / 60) + " minutes";
+            return (seconds / 3600) + " hours " + ((seconds % 3600) / 60) + " minutes";
         } else {
-            return (seconds / 86400) + " jours " + ((seconds % 86400) / 3600) + " heures";
+            return (seconds / 86400) + " days " + ((seconds % 86400) / 3600) + " hours";
         }
     }
 
@@ -246,11 +246,11 @@ public class LimitSubCommand implements SubCommand {
 
     @Override
     public String getDescription() {
-        return "Gère les limites de transaction des joueurs";
+        return "Manage player transaction limits";
     }
 
     @Override
     public String getUsage() {
-        return "/dynashop limit [reset|info|resetall] <joueur> [shopID] [itemID]";
+        return "/dynashop limit [reset|info|resetall] <player> [shopID] [itemID]";
     }
 }

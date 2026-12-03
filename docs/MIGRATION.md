@@ -71,6 +71,10 @@ Files are now written atomically and only when something changed, so backups, rs
 - **Nested keys in any letter case**: settings such as `BuyDynamic.min`, `Limit.buy` or `Stock.max` were ignored by 1.x (only the exact lower-camel spelling worked). 2.0 reads them, so check items written that way: they may start moving or enforcing limits.
 - `buy_price_<shop>:<item>` now returns a plain number (`1012.5`) usable in math. Use `buy_price_formatted_` for the formatted display.
 
+## Messages are now English by default
+
+From 2.0.1, console messages, command replies and the default `lang.yml` are in English. At startup, Discord messages in your `lang.yml` that still have the old French default text are switched to English (your own edits are kept; the old file is saved as `lang.yml.bak`). **To keep French messages**, delete `lang.yml`, rename `lang_fr.yml` to `lang.yml` and run `/dynashop reload`.
+
 ## New permissions
 
 | Permission | Default | For |

@@ -311,7 +311,7 @@ public class MySQLStorageManager implements StorageManager {
             // On supprime l'ancienne table de prix
             executeUpdate("DROP TABLE " + tablePrefix + "_prices_old");
             
-            plugin.getLogger().info("Migration des données de prix vers le nouveau schéma réussie!");
+            plugin.getLogger().info("Price data migrated to the new schema.");
         }
     }
     
@@ -1026,7 +1026,7 @@ public class MySQLStorageManager implements StorageManager {
                 aggregatedPoints.add(point);
             }
         } catch (SQLException e) {
-            plugin.getLogger().severe("Erreur lors de la récupération de l'historique agrégé: " + e.getMessage());
+            plugin.getLogger().severe("Error while fetching aggregated history: " + e.getMessage());
         }
         
         return aggregatedPoints;

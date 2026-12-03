@@ -53,7 +53,7 @@ public class ReloadSubCommand implements SubCommand {
         plugin.getDisplayPriceCache().clear();
         plugin.restartApiServer();
 
-        sender.sendMessage("§aConfiguration DynaShop rechargée avec succès!");
+        sender.sendMessage("§aDynaShop configuration reloaded.");
         return true;
     }
     
@@ -69,7 +69,7 @@ public class ReloadSubCommand implements SubCommand {
     
     @Override
     public String getDescription() {
-        return "Recharge la configuration du plugin";
+        return "Reload the plugin configuration";
     }
     
     @Override

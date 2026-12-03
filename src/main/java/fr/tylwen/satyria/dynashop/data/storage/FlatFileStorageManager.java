@@ -179,7 +179,7 @@ public class FlatFileStorageManager implements StorageManager {
         try {
             // Vérifier si un verrou existe déjà (arrêt anormal précédent)
             if (lockFile.exists()) {
-                plugin.getLogger().warning("Détection d'un arrêt anormal précédent. Récupération des données...");
+                plugin.getLogger().warning("Previous abnormal shutdown detected. Recovering data...");
                 // Vérifier l'intégrité des fichiers et tenter une récupération
                 tryRecoverDataFiles();
             }
@@ -187,56 +187,56 @@ public class FlatFileStorageManager implements StorageManager {
             // Créer un fichier de verrou
             boolean lockCreated = lockFile.createNewFile();
             if (!lockCreated) {
-                plugin.getLogger().warning("Impossible de créer le fichier de verrouillage. Un autre processus utilise peut-être le stockage.");
+                plugin.getLogger().warning("Could not create the lock file. Another process may be using the storage.");
             }
             
             // Créer une barrière de synchronisation
             CountDownLatch initLatch = new CountDownLatch(5); // 5 = nombre de managers à initialiser
             
             // Charger toutes les données (méthode synchrone pour garantir le chargement)
-            plugin.getLogger().info("Chargement des données de prix...");
+            plugin.getLogger().info("Loading price data...");
             try {
                 priceManager.load();
-                plugin.getLogger().info("Données de prix chargées: " + priceManager.getAll().size() + " éléments");
+                plugin.getLogger().info("Price data loaded: " + priceManager.getAll().size() + " entries");
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors du chargement des prix: " + e.getMessage());
+                plugin.getLogger().severe("Error while loading prices: " + e.getMessage());
             } finally {
                 initLatch.countDown();
             }
             
-            plugin.getLogger().info("Chargement des données de stock...");
+            plugin.getLogger().info("Loading stock data...");
             try {
                 stockManager.load();
-                plugin.getLogger().info("Données de stock chargées: " + stockManager.getAll().size() + " éléments");
+                plugin.getLogger().info("Stock data loaded: " + stockManager.getAll().size() + " entries");
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors du chargement des stocks: " + e.getMessage());
+                plugin.getLogger().severe("Error while loading stocks: " + e.getMessage());
             } finally {
                 initLatch.countDown();
             }
             
-            plugin.getLogger().info("Chargement des limites de transactions...");
+            plugin.getLogger().info("Loading transaction limits...");
             try {
                 limitManager.load();
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors du chargement des limites: " + e.getMessage());
+                plugin.getLogger().severe("Error while loading limits: " + e.getMessage());
             } finally {
                 initLatch.countDown();
             }
             
-            plugin.getLogger().info("Chargement de l'historique des prix...");
+            plugin.getLogger().info("Loading price history...");
             try {
                 historyManager.load();
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors du chargement de l'historique: " + e.getMessage());
+                plugin.getLogger().severe("Error while loading history: " + e.getMessage());
             } finally {
                 initLatch.countDown();
             }
             
-            plugin.getLogger().info("Chargement des métadonnées...");
+            plugin.getLogger().info("Loading metadata...");
             try {
                 metadataManager.load();
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors du chargement des métadonnées: " + e.getMessage());
+                plugin.getLogger().severe("Error while loading metadata: " + e.getMessage());
             } finally {
                 initLatch.countDown();
             }
@@ -244,7 +244,7 @@ public class FlatFileStorageManager implements StorageManager {
             // Attendre que tous les chargements soient terminés (avec un timeout plus court)
             boolean allLoaded = initLatch.await(15, TimeUnit.SECONDS);
             if (!allLoaded) {
-                plugin.getLogger().warning("Délai d'attente dépassé lors du chargement des données. Continuons avec les données partiellement chargées.");
+                plugin.getLogger().warning("Timed out while loading data. Continuing with partially loaded data.");
             }
             
             // Valider que les données sont cohérentes
@@ -256,23 +256,23 @@ public class FlatFileStorageManager implements StorageManager {
             // Planifier les sauvegardes périodiques
             scheduler.scheduleWithFixedDelay(this::saveAll, 2, 2, TimeUnit.MINUTES);
             
-            plugin.getLogger().info("Système de stockage FlatFile initialisé avec succès");
+            plugin.getLogger().info("FlatFile storage initialized");
         } catch (Exception e) {
-            plugin.getLogger().severe("Erreur lors de l'initialisation du stockage: " + e.getMessage());
+            plugin.getLogger().severe("Error while initializing storage: " + e.getMessage());
             e.printStackTrace();
             
             // En cas d'erreur, tenter de charger au moins les données critiques
             try {
                 if (priceManager.getAll().isEmpty()) {
-                    plugin.getLogger().warning("Tentative de récupération d'urgence des données de prix...");
+                    plugin.getLogger().warning("Attempting emergency recovery of price data...");
                     priceManager.load();
                 }
                 if (stockManager.getAll().isEmpty()) {
-                    plugin.getLogger().warning("Tentative de récupération d'urgence des données de stock...");
+                    plugin.getLogger().warning("Attempting emergency recovery of stock data...");
                     stockManager.load();
                 }
             } catch (Exception ex) {
-                plugin.getLogger().severe("Échec de la récupération d'urgence: " + ex.getMessage());
+                plugin.getLogger().severe("Emergency recovery failed: " + ex.getMessage());
             }
         } finally {
             // Supprimer le verrou de toute façon
@@ -298,17 +298,17 @@ public class FlatFileStorageManager implements StorageManager {
             if (pricesBackup.exists() && pricesBackup.length() > 0) {
                 File pricesFile = new File(baseFolder, "prices.json");
                 Files.copy(pricesBackup.toPath(), pricesFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                plugin.getLogger().info("Fichier de prix restauré depuis la sauvegarde");
+                plugin.getLogger().info("Price file restored from backup");
             }
             
             File stocksBackup = new File(baseFolder, "stocks.json.bak");
             if (stocksBackup.exists() && stocksBackup.length() > 0) {
                 File stocksFile = new File(baseFolder, "stocks.json");
                 Files.copy(stocksBackup.toPath(), stocksFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                plugin.getLogger().info("Fichier de stocks restauré depuis la sauvegarde");
+                plugin.getLogger().info("Stock file restored from backup");
             }
         } catch (IOException e) {
-            plugin.getLogger().warning("Erreur lors de la récupération des fichiers: " + e.getMessage());
+            plugin.getLogger().warning("Error while recovering files: " + e.getMessage());
         }
     }
 
@@ -320,11 +320,11 @@ public class FlatFileStorageManager implements StorageManager {
         Map<String, DynamicPrice> prices = priceManager.getAll();
         Map<String, Integer> stocks = stockManager.getAll();
         
-        plugin.getLogger().info("Vérification des données: " + prices.size() + " prix et " + stocks.size() + " stocks chargés");
+        plugin.getLogger().info("Data check: " + prices.size() + " prices and " + stocks.size() + " stocks loaded");
         
         // Si pas de prix mais des stocks, situation anormale
         if (prices.isEmpty() && !stocks.isEmpty()) {
-            plugin.getLogger().warning("Anomalie détectée: des stocks existent mais aucun prix n'est chargé!");
+            plugin.getLogger().warning("Anomaly detected: stocks exist but no prices are loaded!");
         }
         
         // Vérifier que le stock dans les prix correspond au stock stocké séparément
@@ -335,7 +335,7 @@ public class FlatFileStorageManager implements StorageManager {
             
             // Si un stock existe pour cet élément mais ne correspond pas à celui du prix
             if (stock != null && price.getStock() != stock) {
-                plugin.getLogger().warning("Incohérence détectée pour " + key + ": stock dans prix=" + price.getStock() + ", stock séparé=" + stock);
+                plugin.getLogger().warning("Inconsistency detected for " + key + ": stock in prices=" + price.getStock() + ", separate stock=" + stock);
                 // Mettre à jour le stock dans le prix pour la cohérence
                 price.setStock(stock);
             }
@@ -375,7 +375,7 @@ public class FlatFileStorageManager implements StorageManager {
      */
     @Override
     public void shutdown() {
-        plugin.getLogger().info("Arrêt du système de stockage FlatFile...");
+        plugin.getLogger().info("Shutting down FlatFile storage...");
         
         // Arrêter le planificateur
         // Let a periodic save that is already running finish (never interrupt a writer: that would abort the file
@@ -398,10 +398,10 @@ public class FlatFileStorageManager implements StorageManager {
         try {
             Files.deleteIfExists(new File(baseFolder, "storage.lock").toPath());
         } catch (IOException e) {
-            plugin.getLogger().warning("Impossible de supprimer le fichier de verrouillage: " + e.getMessage());
+            plugin.getLogger().warning("Could not delete the lock file: " + e.getMessage());
         }
         
-        plugin.getLogger().info("Système de stockage FlatFile arrêté avec succès");
+        plugin.getLogger().info("FlatFile storage shut down");
     }
     
     // private void saveAll() {
@@ -440,7 +440,7 @@ public class FlatFileStorageManager implements StorageManager {
             metadataManager.set("lastSave", System.currentTimeMillis());
             metadataManager.saveNow();
         } catch (IOException | RuntimeException e) {
-            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Erreur lors de la sauvegarde des données", e);
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Error while saving data", e);
         }
     }
     
@@ -835,7 +835,7 @@ public class FlatFileStorageManager implements StorageManager {
                     }
                 }
             } catch (Exception e) {
-                plugin.getLogger().warning("Erreur lors de la conversion de la clé " + entry.getKey() + " en ShopItem: " + e.getMessage());
+                plugin.getLogger().warning("Error while converting key " + entry.getKey() + " to ShopItem: " + e.getMessage());
             }
         }
         
@@ -876,7 +876,7 @@ public class FlatFileStorageManager implements StorageManager {
             limitManager.save();
             // plugin.getLogger().fine("Batch de " + transactions.size() + " transactions sauvegardé avec succès");
         } catch (Exception e) {
-            plugin.getLogger().severe("Erreur lors de la sauvegarde des transactions: " + e.getMessage());
+            plugin.getLogger().severe("Error while saving transactions: " + e.getMessage());
             e.printStackTrace();
         }
     }
@@ -1150,7 +1150,7 @@ public class FlatFileStorageManager implements StorageManager {
             try {
                 return operation.execute();
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors de l'exécution d'une opération asynchrone: " + e.getMessage());
+                plugin.getLogger().severe("Error while running an async operation: " + e.getMessage());
                 throw new RuntimeException(e);
             }
         });

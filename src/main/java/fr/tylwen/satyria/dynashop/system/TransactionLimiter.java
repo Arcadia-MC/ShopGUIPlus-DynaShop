@@ -175,7 +175,7 @@ public class TransactionLimiter {
                 incrementMetric("processed_transactions", batch.size());
             }
         } catch (Exception e) {
-            plugin.getLogger().severe("Erreur lors du traitement des transactions: " + e.getMessage());
+            plugin.getLogger().severe("Error while processing transactions: " + e.getMessage());
         }
     }
 
@@ -186,7 +186,7 @@ public class TransactionLimiter {
         try {
             storageManager.cleanupExpiredTransactions();
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors du nettoyage des données: " + e.getMessage());
+            plugin.getLogger().warning("Error while cleaning up data: " + e.getMessage());
         }
     }
 
@@ -349,7 +349,7 @@ public class TransactionLimiter {
                     limitAmount, cooldownSeconds, remaining, nextAvailable);
                 
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors du calcul des limites: " + e.getMessage());
+                plugin.getLogger().severe("Error while calculating limits: " + e.getMessage());
                 return null;
             }
         });

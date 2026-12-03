@@ -83,16 +83,16 @@ public class DynamicPrice implements Cloneable {
         int stock, int minStock, int maxStock, double stockModifier) {
         // double stockBuyModifier, double stockSellModifier) {
         if (minBuy > 0 && maxBuy > 0 && minBuy > maxBuy) {
-            throw new IllegalArgumentException("minBuy ne peut pas être supérieur à maxBuy");
+            throw new IllegalArgumentException("minBuy cannot be greater than maxBuy");
         }
         if (minSell > 0 && maxSell > 0 && minSell > maxSell) {
-            throw new IllegalArgumentException("minSell ne peut pas être supérieur à maxSell");
+            throw new IllegalArgumentException("minSell cannot be greater than maxSell");
         }
         if (growthBuy <= 0 || decayBuy <= 0 || growthSell <= 0 || decaySell <= 0) {
-            throw new IllegalArgumentException("Les facteurs de croissance et de décroissance doivent être positifs");
+            throw new IllegalArgumentException("Growth and decay factors must be positive");
         }
         if (minStock > maxStock) {
-            throw new IllegalArgumentException("minStock (" + minStock + ") ne peut pas être supérieur à maxStock (" + maxStock + ")");
+            throw new IllegalArgumentException("minStock (" + minStock + ") cannot be greater than maxStock (" + maxStock + ")");
         }
 
         // Conserver -1 comme valeur spéciale
@@ -161,7 +161,7 @@ public class DynamicPrice implements Cloneable {
             return (DynamicPrice) super.clone();
         } catch (CloneNotSupportedException e) {
             // Cette exception ne devrait jamais se produire car nous implémentons Cloneable
-            throw new RuntimeException("Erreur lors du clonage de DynamicPrice", e);
+            throw new RuntimeException("Error while cloning DynamicPrice", e);
         }
     }
 
@@ -392,28 +392,28 @@ public class DynamicPrice implements Cloneable {
 
     public void setGrowthBuy(double growthBuy) {
         if (growthBuy <= 0) {
-            throw new IllegalArgumentException("Le facteur de croissance d'achat doit être positif");
+            throw new IllegalArgumentException("Buy growth factor must be positive");
         }
         this.growthBuy = growthBuy;
     }
 
     public void setDecayBuy(double decayBuy) {
         if (decayBuy <= 0) {
-            throw new IllegalArgumentException("Le facteur de décroissance d'achat doit être positif");
+            throw new IllegalArgumentException("Buy decay factor must be positive");
         }
         this.decayBuy = decayBuy;
     }
 
     public void setGrowthSell(double growthSell) {
         if (growthSell <= 0) {
-            throw new IllegalArgumentException("Le facteur de croissance de vente doit être positif");
+            throw new IllegalArgumentException("Sell growth factor must be positive");
         }
         this.growthSell = growthSell;
     }
 
     public void setDecaySell(double decaySell) {
         if (decaySell <= 0) {
-            throw new IllegalArgumentException("Le facteur de décroissance de vente doit être positif");
+            throw new IllegalArgumentException("Sell decay factor must be positive");
         }
         this.decaySell = decaySell;
     }

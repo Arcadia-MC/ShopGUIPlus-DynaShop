@@ -52,6 +52,8 @@ Addon d'économie dynamique pour [ShopGUI+](https://www.spigotmc.org/resources/s
 
 Les items sans `typeDynaShop` restent des items ShopGUI+ classiques.
 
+**Messages en français.** Les messages sont en anglais par défaut. Pour les avoir en français, supprimez `plugins/ShopGUIPlus-DynaShop/lang.yml`, renommez `lang_fr.yml` en `lang.yml` puis faites `/dynashop reload`. Les messages de la console restent en anglais.
+
 ### Désactiver le prix dynamique
 
 ```yaml

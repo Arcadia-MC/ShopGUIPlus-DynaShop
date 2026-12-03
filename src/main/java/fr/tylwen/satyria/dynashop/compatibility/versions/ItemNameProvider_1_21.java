@@ -64,7 +64,7 @@ public class ItemNameProvider_1_21 implements ItemNameProvider {
                 
                 // Bukkit.getLogger().info("[DynaShopGUI+] Version 1.21 détectée: " + detectedVersion);
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[DynaShopGUI+] Échec du chargement du fournisseur 1.21: " + e.getMessage());
+                Bukkit.getLogger().warning("[DynaShopGUI+] Failed to load the 1.21 provider: " + e.getMessage());
                 // e.printStackTrace(); // Pour déboguer
             }
         }
