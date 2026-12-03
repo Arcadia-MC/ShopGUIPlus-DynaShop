@@ -154,6 +154,9 @@ public class WaitForShopsTask implements Runnable {
                 LocalDateTime now = LocalDateTime.now();
                 for (Shop shop : ShopGuiPlusApi.getPlugin().getShopManager().getShops()) {
                     for (ShopItem item : shop.getShopItems()) {
+                        if (plugin.isShuttingDown()) {
+                            return;
+                        }
                         String shopId = shop.getId();
                         String itemId = item.getId();
                         if (!plugin.getPricingControl().isManaged(shopId, itemId)) {

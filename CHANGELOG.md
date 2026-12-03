@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2
+
+### Fixes
+- Clean shutdown: Paper no longer warns "This plugin is not properly shutting down its async tasks". On disable, DynaShop now cancels its scheduled tasks first, lets any task that is already running finish (up to 10 s; long loops stop early), and only then saves and closes storage. If a task is still running after 10 s, the console shows where it is stuck.
+
 ## 2.0.1
 
 ### English by default

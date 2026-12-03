@@ -77,6 +77,9 @@ public class DynamicPricesTask implements Runnable {
                 // int itemsSkippedDueToStock = 0;
                 
                 for (Map.Entry<ShopItem, DynamicPrice> entry : priceMap.entrySet()) {
+                    if (plugin.isShuttingDown()) {
+                        return null; // server stopping: the final save in onDisable takes over
+                    }
                     ShopItem item = entry.getKey();
                     DynamicPrice price = entry.getValue();
                     
