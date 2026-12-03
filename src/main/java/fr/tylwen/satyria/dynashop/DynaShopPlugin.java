@@ -207,6 +207,12 @@ public class DynaShopPlugin extends JavaPlugin {
 
     private int dynamicPricesTaskId;
     private int waitForShopsTaskId;
+    /** Set at the start of onDisable: long-running background tasks stop early when they see it. */
+    private volatile boolean shuttingDown = false;
+
+    public boolean isShuttingDown() {
+        return shuttingDown;
+    }
     
     private DynaShopApiServer apiServer;
     private DynamicPricingControl pricingControl;
@@ -947,8 +953,52 @@ public class DynaShopPlugin extends JavaPlugin {
         }
     }
 
+    /** Waits (on the main thread, at shutdown) until this plugin has no async scheduler task running. */
+    private void waitForRunningAsyncTasks(long timeoutMillis) {
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        boolean logged = false;
+        while (true) {
+            List<org.bukkit.scheduler.BukkitWorker> workers = getServer().getScheduler().getActiveWorkers().stream()
+                .filter(worker -> worker.getOwner() == this)
+                .toList();
+            long running = workers.size();
+            if (running == 0) {
+                return;
+            }
+            if (System.currentTimeMillis() >= deadline) {
+                getLogger().warning(running + " background task(s) still running after " + (timeoutMillis / 1000) + " s; continuing shutdown.");
+                for (org.bukkit.scheduler.BukkitWorker worker : workers) {
+                    StringBuilder trace = new StringBuilder("Task " + worker.getTaskId() + " is at:");
+                    StackTraceElement[] frames = worker.getThread().getStackTrace();
+                    for (int i = 0; i < Math.min(8, frames.length); i++) {
+                        trace.append("\n    at ").append(frames[i]);
+                    }
+                    getLogger().warning(trace.toString());
+                }
+                return;
+            }
+            if (!logged) {
+                getLogger().info("Waiting for " + running + " background task(s) to finish...");
+                logged = true;
+            }
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+    }
+
     @Override
     public void onDisable() {
+        // Stop every DynaShop scheduler task first and let the ones already running finish, so no background
+        // task is still working (or writing) while storage shuts down below. Paper warns about async tasks that
+        // are still running after a plugin is disabled.
+        shuttingDown = true;
+        getServer().getScheduler().cancelTasks(this);
+        waitForRunningAsyncTasks(10_000L);
+
         // Annuler explicitement les tâches
         if (dynamicPricesTaskId != 0) {
             getServer().getScheduler().cancelTask(dynamicPricesTaskId);
