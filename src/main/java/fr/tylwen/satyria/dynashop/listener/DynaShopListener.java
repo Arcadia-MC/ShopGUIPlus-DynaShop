@@ -112,6 +112,12 @@ public class DynaShopListener implements Listener {
         ItemStack itemStack = item.getItem();
         boolean isBuy = event.getShopAction() == ShopAction.BUY;
 
+        // Dynamic pricing disabled: leave the transaction entirely to ShopGUI+
+        // (its own price, no DynaShop limits/stock/history)
+        if (plugin.getPricingControl().isDisabled(shopID, itemID)) {
+            return;
+        }
+
         // Vérification des limites de transaction
         if (checkTransactionLimits(player, shopID, itemID, isBuy, amount, event)) {
             return; // Transaction annulée en raison des limites
@@ -164,6 +170,11 @@ public class DynaShopListener implements Listener {
         final ShopAction action = event.getResult().getShopAction();
         final double resultPrice = event.getResult().getPrice();
         final boolean isBuy = action == ShopAction.BUY;
+
+        // Dynamic pricing disabled: no tax, no price movement, no storage writes
+        if (plugin.getPricingControl().isDisabled(shopID, itemID)) {
+            return;
+        }
 
         // Appliquer les taxes si le service est activé
         applyTaxes(player, resultPrice, shopID, itemID, isBuy);
@@ -236,6 +247,11 @@ public class DynaShopListener implements Listener {
         // Vérifier si le type effectif nécessite une vérification de stock
         if (effectiveType != DynaShopType.STOCK && effectiveType != DynaShopType.STATIC_STOCK) {
             return false; // Pas besoin de vérifier les limites de stock
+        }
+
+        // A link target whose dynamic pricing is disabled behaves like a plain ShopGUI+ item: unlimited stock.
+        if (plugin.getPricingControl().isDisabled(effectiveShopID, effectiveItemID)) {
+            return false;
         }
         
         // Verrou pour éviter les transactions simultanées sur le même item
@@ -777,6 +793,10 @@ public class DynaShopListener implements Listener {
      * Traite un item lié
      */
     private void processLinkedItem(String linkedShopID, String linkedItemID, ItemStack itemStack, ShopAction action, int amount, String originalShopID, String originalItemID) {
+        // A link target with dynamic pricing disabled is never moved by DynaShop
+        if (plugin.getPricingControl().isDisabled(linkedShopID, linkedItemID)) {
+            return;
+        }
         // Charger le prix du shop lié
         DynamicPrice linkedPrice = getOrLoadPriceInternal(null, linkedShopID, linkedItemID, itemStack, new HashSet<>(), new HashMap<>(), false);
         if (linkedPrice != null) {
@@ -948,6 +968,10 @@ public class DynaShopListener implements Listener {
      * Traite un ingrédient de recette
      */
     private void processRecipeIngredient(String ingredientShopID, String ingredientID, ItemStack ingredient, int ingredientQuantity, boolean isGrowth, Set<String> visitedItems, Map<String, DynamicPrice> lastResults, int depth) {
+        // Ingredients with dynamic pricing disabled keep their ShopGUI+ price
+        if (plugin.getPricingControl().isDisabled(ingredientShopID, ingredientID)) {
+            return;
+        }
         // Charger le prix de l'ingrédient
         DynamicPrice ingredientPrice = getOrLoadPriceInternal(null, ingredientShopID, ingredientID, ingredient, new HashSet<>(visitedItems), lastResults, false);
         if (ingredientPrice == null) return;
@@ -1086,6 +1110,17 @@ public class DynaShopListener implements Listener {
     public DynamicPrice getOrLoadPriceInternal(Player player, String shopID, String itemID, ItemStack itemStack, Set<String> visited, Map<String, DynamicPrice> lastResults, boolean bypassCache) {
         // Gestion des cycles
         String key = shopID + ":" + itemID;
+
+        // Dynamic pricing disabled: the price is the plain ShopGUI+ price (never cached, never stored)
+        if (plugin.getPricingControl().isDisabled(shopID, itemID)) {
+            DynamicPrice staticPrice = plugin.getPricingControl().createStaticPrice(shopID, itemID);
+            if (player != null) {
+                staticPrice.applyShopGuiPlusModifiers(player, shopID, itemID);
+            }
+            lastResults.put(key, staticPrice);
+            return staticPrice;
+        }
+
         if (visited.contains(key)) {
             DynamicPrice last = lastResults.get(key);
             if (last != null) return last;
@@ -1698,6 +1733,10 @@ public class DynaShopListener implements Listener {
      * @param amount Quantité échangée (volume)
      */
     public void recordPriceForHistory(String shopId, String itemId, DynamicPrice price, boolean isBuy, double amount) {
+        if (!plugin.getConfigMain().getBoolean("history.enabled", true)
+                || plugin.getPricingControl().isDisabled(shopId, itemId)) {
+            return;
+        }
         // Définir l'intervalle de regroupement (en minutes)
         final int INTERVAL_MINUTES = plugin.getConfigMain().getInt("history.save-interval", 15);
         

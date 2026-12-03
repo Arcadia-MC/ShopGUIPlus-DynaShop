@@ -361,48 +361,47 @@ public class MarketTrendAnalyzer {
     /**
      * Calcule le RSI (Relative Strength Index)
      */
+    /** ISO-8601 with the server's UTC offset, so browsers in other time zones read the right instant. */
+    static String isoOffset(LocalDateTime t) {
+        return t == null ? null : t.truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+            .atZone(java.time.ZoneId.systemDefault()).toOffsetDateTime().toString();
+    }
+
     private double[] calculateRSI(double[] prices, int period) {
         if (prices.length <= period) {
             return new double[0];
         }
         
         double[] rsi = new double[prices.length - period];
-        double[] gains = new double[prices.length - 1];
-        double[] losses = new double[prices.length - 1];
-        
-        // Calculer les gains et pertes
-        for (int i = 1; i < prices.length; i++) {
+
+        // Wilder's RSI: simple average over the first period, then smoothed averages of gains and losses.
+        double avgGain = 0;
+        double avgLoss = 0;
+        for (int i = 1; i <= period; i++) {
             double change = prices[i] - prices[i - 1];
-            gains[i - 1] = Math.max(0, change);
-            losses[i - 1] = Math.max(0, -change);
+            avgGain += Math.max(0, change);
+            avgLoss += Math.max(0, -change);
         }
-        
-        // Calculer le RSI
-        for (int i = 0; i < rsi.length; i++) {
-            double avgGain = 0;
-            double avgLoss = 0;
-            
-            // Premier RSI basé sur la moyenne simple
-            if (i == 0) {
-                for (int j = 0; j < period; j++) {
-                    avgGain += gains[j];
-                    avgLoss += losses[j];
-                }
-                avgGain /= period;
-                avgLoss /= period;
-            } 
-            // RSI suivants basés sur la moyenne mobile
-            else {
-                avgGain = (rsi[i - 1] * (period - 1) + gains[i + period - 1]) / period;
-                avgLoss = (rsi[i - 1] * (period - 1) + losses[i + period - 1]) / period;
-            }
-            
-            // Formule du RSI
-            double rs = avgGain / (avgLoss > 0 ? avgLoss : 0.001); // Éviter division par zéro
-            rsi[i] = 100 - (100 / (1 + rs));
+        avgGain /= period;
+        avgLoss /= period;
+        rsi[0] = rsiValue(avgGain, avgLoss);
+
+        for (int i = period + 1; i < prices.length; i++) {
+            double change = prices[i] - prices[i - 1];
+            avgGain = (avgGain * (period - 1) + Math.max(0, change)) / period;
+            avgLoss = (avgLoss * (period - 1) + Math.max(0, -change)) / period;
+            rsi[i - period] = rsiValue(avgGain, avgLoss);
         }
         
         return rsi;
+    }
+
+    private static double rsiValue(double avgGain, double avgLoss) {
+        if (avgLoss == 0) {
+            return avgGain == 0 ? 50 : 100; // flat: neutral; only gains: maximum
+        }
+        double rs = avgGain / avgLoss;
+        return 100 - (100 / (1 + rs));
     }
     
     /**
@@ -659,7 +658,7 @@ public class MarketTrendAnalyzer {
             double errorMargin = forecastPrice * errorMultiplier;
             
             Map<String, Object> forecastPoint = new HashMap<>();
-            forecastPoint.put("date", forecastDate.toString());
+            forecastPoint.put("date", isoOffset(forecastDate));
             forecastPoint.put("price", Math.max(0.01, forecastPrice));
             forecastPoint.put("lowEstimate", Math.max(0.01, forecastPrice - errorMargin));
             forecastPoint.put("highEstimate", forecastPrice + errorMargin);
@@ -896,7 +895,7 @@ public class MarketTrendAnalyzer {
             Map<String, Object> map = new HashMap<>();
             map.put("type", type.name());
             map.put("description", description);
-            map.put("timestamp", timestamp.toString());
+            map.put("timestamp", isoOffset(timestamp));
             return map;
         }
     }

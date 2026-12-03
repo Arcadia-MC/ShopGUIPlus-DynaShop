@@ -83,6 +83,10 @@ public class DynamicPricesTask implements Runnable {
                     String shopID = item.getShop().getId();
                     String itemID = item.getId();
 
+                    if (plugin.getPricingControl().isDisabled(shopID, itemID)) {
+                        continue;
+                    }
+
                     int stock = entry.getValue().getStock();
                     if (stock > 0) {
                         // itemsSkippedDueToStock++;

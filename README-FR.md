@@ -1,275 +1,110 @@
-# ShopGUI+ DynaShop (Addon)
+# ShopGUI+ DynaShop
 
-Collecte des informations sur l’espace de travailVoici un **wiki complet** pour ShopGUIPlus-DynaShop, couvrant toutes les fonctionnalités principales, les modes de fonctionnement, et la configuration nécessaire pour chaque mode.
+Addon d'économie dynamique pour [ShopGUI+](https://www.spigotmc.org/resources/shopgui-1-8-1-21.6515/) : prix qui réagissent à l'offre et à la demande, stocks limités, prix calculés par recette, limites de transaction, taxes, inflation, et une API REST pour les outils externes.
 
----
+*[English version](README.md). La documentation détaillée (dossier `docs/`) est en anglais.*
 
-# 📖 Wiki ShopGUIPlus-DynaShop
+## Fonctionnalités
 
-## Sommaire
+- **Prix dynamiques** : les prix d'achat et de vente évoluent à chaque transaction, entre les bornes que vous fixez.
+- **Stock** : un item peut avoir un stock limité qui fait varier son prix.
+- **Prix par recette** : le prix d'un item crafté est calculé à partir de ses ingrédients, avec validation des recettes vanilla.
+- **Items liés** : un item copie le prix d'un autre, ou lie son min/max à celui-ci (`minLink` / `maxLink`).
+- **Contrôle par item** : désactivez le prix dynamique pour un item, un shop ou tout le serveur. Un item désactivé se comporte exactement comme un item ShopGUI+ classique : prix fixes de ShopGUI+, achat et vente illimités. Basculez-le à chaud avec `/dynashop pricing` ou l'API.
+- **Limites de transaction** : limites d'achat/vente par joueur, avec cooldown journalier, hebdomadaire ou personnalisé.
+- **Taxes et inflation** : puits monétaire optionnel et dérive des prix sur le long terme.
+- **Placeholders** : prix, stock, tendances, limites et état du prix dynamique dans les lores des shops et via PlaceholderAPI.
+- **Tableau de bord web** : page marché et graphiques par item (courbe, bougies, volume, prévision, RSI) avec vue tableau, thèmes clair et sombre, servi par le plugin. Sans CDN, fonctionne hors ligne.
+- **API REST** : API JSON versionnée, authentification par jeton, endpoints groupés, historique des prix (OHLC), statistiques et tendances, pour sites web, tableaux de bord et bots.
+- **Discord** : annonces et commandes via DiscordSRV.
+- **Léger sur le disque** : tout l'historique des prix tient dans un seul fichier compressé, et les fichiers ne sont réécrits que si les données ont changé.
 
-- Fonctionnalités principales
-- Types de mode DynaShop
-- Configuration générale
-- Configuration des items par mode
-- Gestion du cache et des performances
-- Placeholders dynamiques
-- Limites et cooldowns
-- Reload et bonnes pratiques
+## Prérequis
 
----
+- Paper (ou un fork) **1.21+**, y compris **26.x** (testé sur Paper 26.3)
+- Java 21+
+- [ShopGUI+](https://www.spigotmc.org/resources/shopgui-1-8-1-21.6515/) et Vault
+- [NBT-API](https://modrinth.com/plugin/nbtapi) (**2.16.1+** pour Minecraft 26.x)
+- Optionnel : PlaceholderAPI (placeholders hors des menus de shop), DiscordSRV
 
-## Fonctionnalités principales
+## Démarrage rapide
 
-- **Prix dynamiques** : Les prix d’achat/vente évoluent selon l’offre et la demande.
-- **Stock dynamique** : Les items peuvent avoir un stock limité, influençant le prix.
-- **Prix par recette** : Calcul automatique du prix d’un item selon sa recette de craft.
-- **Système de cache configurable** : Choix entre performance (full cache) et données en temps réel (realtime).
-- **Placeholders dynamiques** : Affichage des prix, stocks, min/max, etc. dans les lores.
-- **Limites de transaction** : Limites d’achat/vente par joueur, par période.
-- **Compatibilité complète ShopGUI+** : Supporte tous les types de shops, pages, menus de sélection, etc.
+1. Placez le jar dans `plugins/` et démarrez le serveur.
+2. Dans un fichier de shop ShopGUI+, donnez un mode DynaShop à un item :
 
----
+   ```yaml
+   diamond:
+     type: item
+     item: { material: DIAMOND, quantity: 1 }
+     slot: 0
+     buyPrice: 1000
+     sellPrice: 800
+     typeDynaShop: DYNAMIC
+     buyDynamic: { min: 800, max: 1200 }
+     sellDynamic: { min: 600, max: 1000 }
+     lore:
+       - "%dynashop_current_dynamic_status%"
+       - "&7Achat : &a%dynashop_current_buy%"
+       - "&7Vente : &c%dynashop_current_sell%"
+   ```
 
-## Types de mode DynaShop
+3. `/dynashop reload`.
 
-Chaque item peut fonctionner selon un **type de mode** :
+Les items sans `typeDynaShop` restent des items ShopGUI+ classiques.
 
-| Mode           | Description                                                                 | Clé de config (`typeDynaShop`) |
-|----------------|-----------------------------------------------------------------------------|-------------------------------|
-| `DYNAMIC`      | Prix évolutif selon l’offre/demande, sans stock                             | `DYNAMIC`                     |
-| `STOCK`        | Prix évolutif + gestion de stock (quantité limitée)                         | `STOCK`                       |
-| `STATIC_STOCK` | Prix fixe, mais gestion de stock (quantité limitée)                         | `STATIC_STOCK`                |
-| `RECIPE`       | Prix calculé automatiquement selon la recette de craft                      | `RECIPE`                      |
-| `LINK`         | L’item hérite du prix d’un autre item (shopID:itemID)                       | `LINK`                        |
-
----
-
-## Configuration générale
-
-Dans config.yml du plugin DynaShop :
-
-```yaml
-cache:
-  mode: "full" # "full" (performances) ou "realtime" (données fraîches)
-  durations:
-    price: 30
-    display: 10
-    recipe: 300
-    stock: 20
-    calculated: 60
-
-gui-refresh:
-  default-items: 1000   # ms entre chaque refresh d’inventaire normal
-  critical-items: 300   # ms pour les items critiques (ex: stock très faible)
-```
-
----
-
-## Configuration des items par mode
-
-### 1. Mode DYNAMIC
+### Désactiver le prix dynamique
 
 ```yaml
-items:
-  diamant:
-    typeDynaShop: DYNAMIC
-    buyPrice: 1000
-    buyDynamic:
-      min: 800
-      max: 1200
-      growth: 1.01
-      decay: 0.99
-    sellPrice: 900
-    sellDynamic:
-      min: 700
-      max: 1100
-      growth: 1.01
-      decay: 0.99
+# Dans le fichier de shop ShopGUI+, sur un item :
+dynaShop:
+  enabled: false
+
+# Ou dans config.yml de DynaShop, pour plusieurs items :
+dynamic-pricing:
+  enabled: true
+  disabled-shops: ["spawners"]
+  disabled-items: ["ores:coal", "farm:*"]
 ```
 
-### 2. Mode STOCK
+Ou en jeu : `/dynashop pricing disable ores coal`. Détails : [docs/DYNAMIC_PRICING.md](docs/DYNAMIC_PRICING.md#disabling-dynamic-pricing).
 
-```yaml
-items:
-  fer:
-    typeDynaShop: STOCK
-    buyPrice: 100
-    sellPrice: 80
-    stock:
-      base: 1000
-      min: 0
-      max: 10000
-      buyModifier: 1.0
-      sellModifier: 1.0
+### API
+
+Activez l'API dans `config.yml` (`api.enabled: true`) et redémarrez. Le tableau de bord est sur `http://votre-serveur:7070/` ; il demande le jeton de `plugins/ShopGUIPlus-DynaShop/api-token.txt` (ou mettez `api.auth.public-read: true` pour une page marché publique). Depuis du code :
+
+```bash
+curl -H "Authorization: Bearer <jeton>" http://votre-serveur:7070/api/v1/items?shop=ores
 ```
 
-### 3. Mode STATIC_STOCK
+Le tableau de bord des versions 1.x a été remplacé par un nouveau, servi par l'API : l'API est la seule interface externe et le tableau de bord passe lui aussi par elle. Voir [docs/API.md](docs/API.md#8-web-dashboard) et [docs/MIGRATION.md](docs/MIGRATION.md).
 
-```yaml
-items:
-  or:
-    typeDynaShop: STATIC_STOCK
-    buyPrice: 200
-    sellPrice: 150
-    stock:
-      base: 500
-      min: 0
-      max: 5000
-```
+## Documentation
 
-### 4. RECIPE Mode
+| Page | Contenu |
+|---|---|
+| [Prix dynamiques](docs/DYNAMIC_PRICING.md) | Modes, configuration des items, limites, **désactivation du prix dynamique** |
+| [Placeholders](docs/PLACEHOLDERS.md) | Placeholders des lores et de PlaceholderAPI |
+| [API REST et tableau de bord](docs/API.md) | Mise en place, authentification, endpoints, exemples, tableau de bord web |
+| [Configuration](docs/CONFIGURATION.md) | Toutes les options de `config.yml` et les fichiers de données |
+| [Recettes](docs/RECIPES.md) | Prix par recette et validation vanilla |
+| [Discord](docs/discord/SETUP.md) | Intégration DiscordSRV (en français) |
+| [Mise à jour depuis 1.x](docs/MIGRATION.md) | Changements de la 2.0 et procédure |
+| [Changelog](CHANGELOG.md) | Notes de version |
 
-```yaml
-items:
-  diamond_block:
-    typeDynaShop: RECIPE
-    recipe:
-      type: SHAPED
-      pattern:
-        - "XXX"
-        - "XXX"
-        - "XXX"
-      ingredients:
-        X: diamond
-    buyPrice: 0 # Optionnel, sera calculé
-    sellPrice: 0 # Optionnel, sera calculé
+## Commandes et permissions
 
-  custom_mix:
-    typeDynaShop: RECIPE
-    recipe:
-      type: SHAPELESS
-      ingredients:
-        A: shopgui:emerald # référence à un item d’un autre shop
-        B: IRON_INGOT
-        C: shopgui:diamond
-    buyPrice: 0
-    sellPrice: 0
+Alias : `/ds`, `/dshop`. Toutes les permissions sont réservées aux op par défaut.
 
-  iron_ingot_from_ore:
-    typeDynaShop: RECIPE
-    recipe:
-      type: FURNACE
-      input: minerais:iron_ore # référence à un item d’un autre shop
-    buyPrice: 0
-    sellPrice: 0
-```
+| Commande | Permission | Description |
+|---|---|---|
+| `/dynashop reload` | `dynashop.reload` | Recharge la config, les langues, les shops, les interrupteurs de prix et l'API |
+| `/dynashop pricing <status\|enable\|disable\|reset\|list> [shop] [item]` | `dynashop.admin.pricing` | Active/désactive le prix dynamique par item |
+| `/dynashop limit <info\|reset\|resetall> <joueur> [shop] [item]` | `dynashop.admin.limit` | Consulter ou réinitialiser les limites d'un joueur |
+| `/dynashop inflation <info\|enable\|disable\|reset\|update>` | `dynashop.admin` | Gérer l'inflation |
+| `/dynashop purgehistory [jours]` | `dynashop.admin.history` | Supprime l'historique plus ancien que N jours (30 par défaut) |
 
-- **type:** `SHAPED`, `SHAPELESS` ou `FURNACE`
-- **ingredients:**  
-  - Pour chaque symbole, tu peux mettre soit un nom de matériau (`DIAMOND`), soit une référence `shopID:itemID` (ex : `minerais:iron_ore`).
-  - Pour `FURNACE`, utilise `input:` au lieu de `ingredients:`.
+`/dynashop` nécessite `dynashop.command`.
 
-**Remarque :**  
-La syntaxe `shopID:itemID` permet d’utiliser n’importe quel item d’un autre shop comme ingrédient, ce qui rend le système très flexible.
-```
+## Licence
 
-### 5. Mode LINK
-
-```yaml
-items:
-  charbon_deepslate:
-    typeDynaShop: LINK
-    link: minerais:1 # shopID:itemID cible
-    buyPrice: -1 # Optionnel, sera ignoré
-    sellPrice: 25
-```
-
----
-
-## Gestion du cache et des performances
-
-- **Mode `full`** : Les prix, stocks, recettes, etc. sont mis en cache pour de meilleures performances.
-- **Mode `realtime`** : Les prix sont recalculés à chaque affichage, sans utiliser le cache (pour des données toujours fraîches, mais plus de charge serveur).
-- **Durées de cache** : Configurables dans config.yml (voir plus haut).
-
-**Astuce** :  
-Pour un serveur avec beaucoup de joueurs, privilégiez le mode `full`.  
-Pour des tests ou un shop très dynamique, utilisez `realtime`.
-
----
-
-## Placeholders dynamiques
-
-Dans les lores des items (dans les shops ou menus de sélection), vous pouvez utiliser :
-
-- `%dynashop_current_buyPrice%` : Prix d’achat actuel
-- `%dynashop_current_sellPrice%` : Prix de vente actuel
-- `%dynashop_current_buyMinPrice%` / `%dynashop_current_buyMaxPrice%`
-- `%dynashop_current_sellMinPrice%` / `%dynashop_current_sellMaxPrice%`
-- `%dynashop_current_buy%` / `%dynashop_current_sell%` : Prix formaté (avec min/max si applicable)
-- `%dynashop_current_stock%` : Stock actuel
-- `%dynashop_current_maxstock%` : Stock max
-- `%dynashop_current_stock_ratio%` : Stock actuel/max
-- `%dynashop_current_colored_stock_ratio%` : Stock actuel/max avec couleur selon le niveau
-
-**Les lignes contenant des placeholders seront automatiquement masquées si la valeur est "N/A" ou "-1" selon la config.**
-
----
-
-## Limites et cooldowns
-
-Dans la config d’un item :
-
-```yaml
-limit:
-  buy: 100
-  sell: 100
-  cooldown: 3600 # en secondes (1h)
-```
-
-- **buy/sell** : Limite d’achat/vente par joueur et par période.
-- **cooldown** : Durée de la période (en secondes).
-
----
-
-## Reload et bonnes pratiques
-
-- Utilisez la commande `/dynashop reload` pour recharger la config et les shops.
-- **Ne jamais appeler onDisable/onEnable manuellement** dans le code.
-- Après un reload, le cache et les configs sont réinitialisés selon le mode choisi.
-
----
-
-## Exemples de configuration ShopGUIPlus
-
-Dans `plugins/ShopGUIPlus/shops/monshop.yml` :
-
-```yaml
-monshop:
-  name: "Magasin &l»&r MonShop #%page%"
-  items:
-    diamant:
-      type: item
-      item:
-        material: DIAMOND
-        quantity: 1
-      typeDynaShop: DYNAMIC
-      buyPrice: 1000
-      sellPrice: 900
-      buyDynamic:
-        min: 800
-        max: 1200
-      sellDynamic:
-        min: 700
-        max: 1100
-      slot: 0
-      page: 1
-```
-
----
-
-## FAQ
-
-- **Q : Peut-on mixer plusieurs modes dans un même shop ?**  
-  **R : Oui**, chaque item peut avoir son propre `typeDynaShop`.
-
-- **Q : Comment forcer le recalcul d’un prix ?**  
-  **R : Utilisez le mode `realtime` ou augmentez la durée du cache pour le mode `full`.**
-
-- **Q : Les placeholders ne s’affichent pas ?**  
-  **R : Vérifiez que l’itemId est bien renseigné dans la map interne lors de l’ouverture du menu de sélection.**
-
----
-
-Pour plus de détails, consultez les fichiers de config d’exemple et les commentaires dans le code source.
+[GNU Affero General Public License v3.0](LICENSE).

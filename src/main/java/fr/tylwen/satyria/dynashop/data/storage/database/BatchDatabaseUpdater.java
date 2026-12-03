@@ -132,6 +132,10 @@ public class BatchDatabaseUpdater {
     //     DynaShopPlugin.getInstance().invalidatePriceCache(shopID, itemID, null);
     // }
     public void queueUpdate(String shopID, String itemID, DynamicPrice price, boolean immediate) {
+        // Never persist prices for items whose dynamic pricing is disabled (they use the ShopGUI+ price)
+        if (DynaShopPlugin.getInstance().getPricingControl().isDisabled(shopID, itemID)) {
+            return;
+        }
         String key = shopID + ":" + itemID;
         pendingUpdates.put(key, price);
         

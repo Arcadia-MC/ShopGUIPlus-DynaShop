@@ -20,117 +20,82 @@ package fr.tylwen.satyria.dynashop.data.storage;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Type;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import com.google.gson.reflect.TypeToken;
 
+/** Stored stock levels ({@code data/stocks.json}). */
 public class StockDataManager {
-
+    private static final Logger LOGGER = Logger.getLogger("DynaShop");
     private final File file;
-    private Map<String, Integer> stock = new HashMap<>();
-    private final Object lock = new Object();
+    private final Map<String, Integer> stock = new ConcurrentHashMap<>();
 
     public StockDataManager(File file) {
         this.file = file;
     }
 
-    // public void load() {
-    //     try {
-    //         Type type = new TypeToken<Map<String, Integer>>(){}.getType();
-    //         stock = JsonStorage.loadFromFile(file, type, new HashMap<>());
-    //     } catch (Exception e) {
-    //         stock = new HashMap<>();
-    //     }
-    // }
+    /**
+     * Loads the stock. If the file is unreadable, a copy is kept ({@code .corrupt-<timestamp>}) and the last
+     * backup ({@code stocks.json.bak}) is used instead, if there is one.
+     */
     public void load() {
-        synchronized(lock) {
+        Type type = new TypeToken<Map<String, Integer>>(){}.getType();
+        Map<String, Integer> loaded;
+        try {
+            loaded = JsonStorage.loadFromFile(file, type, new HashMap<>());
+        } catch (IOException e) {
+            LOGGER.log(Level.SEVERE, "[DynaShop] " + e.getMessage());
+            File backup = new File(file.getPath() + ".bak");
             try {
-                if (file.exists()) {
-                    Map<String, Integer> loadedData = JsonStorage.loadFromFile(file, 
-                        new TypeToken<Map<String, Integer>>(){}.getType(), 
-                        new HashMap<>());
-                    
-                    // Protéger contre les valeurs nulles
-                    if (loadedData != null) {
-                        this.stock = Collections.synchronizedMap(new HashMap<>(loadedData));
-                    } else {
-                        this.stock = Collections.synchronizedMap(new HashMap<>());
-                    }
-                } else {
-                    this.stock = Collections.synchronizedMap(new HashMap<>());
-                }
-            } catch (Exception e) {
-                this.stock = Collections.synchronizedMap(new HashMap<>());
+                loaded = JsonStorage.loadFromFile(backup, type, new HashMap<>());
+                if (!loaded.isEmpty()) LOGGER.warning("[DynaShop] Loaded stock from " + backup.getName());
+            } catch (IOException e2) {
+                LOGGER.log(Level.SEVERE, "[DynaShop] " + e2.getMessage());
+                loaded = new HashMap<>();
             }
         }
-    }
-
-    // public void save() {
-    //     // try {
-    //     //     JsonStorage.saveToFile(file, stock);
-    //     // } catch (Exception e) {
-    //     //     // log
-    //     // }
-    //     CompletableFuture.runAsync(() -> {
-    //         try {
-    //             JsonStorage.saveToFile(file, stock);
-    //         } catch (IOException e) {
-    //             // plugin.getLogger().severe("Erreur lors de la sauvegarde des niveaux de stock : " + e.getMessage());
-    //         }
-    //     });
-    // }
-    public void save() {
-        CompletableFuture.runAsync(() -> {
-            synchronized(lock) {
-                try {
-                    // Utiliser une copie pour éviter les modifications pendant la sauvegarde
-                    Map<String, Integer> stockCopy = new HashMap<>(stock);
-                    JsonStorage.saveToFile(file, stockCopy);
-                } catch (IOException e) {
-                    // Gérer l'erreur
-                }
-            }
+        stock.clear();
+        loaded.forEach((k, v) -> {
+            if (k != null && v != null) stock.put(k, v);
         });
     }
 
-    // public Integer get(String key) {
-    //     return stock.get(key);
-    // }
-    public Integer get(String key) {
-        synchronized(lock) {
-            return stock.get(key);
+    /** Saves in the background. */
+    public void save() {
+        CompletableFuture.runAsync(this::saveNow);
+    }
+
+    /** Saves on the calling thread (used by the periodic save and at shutdown). */
+    public void saveNow() {
+        try {
+            JsonStorage.saveToFile(file, new HashMap<>(stock));
+        } catch (IOException | RuntimeException e) {
+            LOGGER.log(Level.SEVERE, "[DynaShop] Could not save " + file.getName(), e);
         }
     }
 
-    // public void set(String key, Integer level) {
-    //     stock.put(key, level);
-    // }
+    public Integer get(String key) {
+        return stock.get(key);
+    }
+
     public void set(String key, Integer value) {
-        synchronized(lock) {
+        if (value == null) {
+            stock.remove(key);
+        } else {
             stock.put(key, value);
         }
     }
 
-    // public Map<String, Integer> getAll() {
-    //     return stock;
-    // }
     public Map<String, Integer> getAll() {
-        synchronized(lock) {
-            // Retourner une copie défensive
-            return new HashMap<>(stock);
-        }
+        return new HashMap<>(stock);
     }
 
-    // public void remove(String key) {
-    //     stock.remove(key);
-    //     save(); // Sauvegarde après suppression
-    // }
     public void remove(String key) {
-        synchronized(lock) {
-            stock.remove(key);
-        }
+        stock.remove(key);
     }
 }
