@@ -403,7 +403,7 @@ public class DynaShopPlugin extends JavaPlugin {
         if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
             this.placeholderExpansion = new DynaShopExpansion(this);
             this.placeholderExpansion.register();
-            getLogger().info("Placeholders enregistrés avec PlaceholderAPI !");
+            getLogger().info("Placeholders registered with PlaceholderAPI.");
         }
         // if (!NBT.preloadApi()) {
         //     getLogger().warning("NBT-API wasn't initialized properly, disabling the plugin");
@@ -411,7 +411,7 @@ public class DynaShopPlugin extends JavaPlugin {
         //     return;
         // }
         if (getServer().getPluginManager().getPlugin("NBTAPI") == null) {
-            getLogger().warning("NBT-API n'est pas installé ou n'est pas chargé. Le plugin DynaShop ne peut pas fonctionner sans NBT-API.");
+            getLogger().warning("NBT-API is not installed or not loaded. DynaShop cannot work without NBT-API.");
             getPluginLoader().disablePlugin(this);
             return;
         }
@@ -446,7 +446,7 @@ public class DynaShopPlugin extends JavaPlugin {
         if (dynaShopCmd != null) {
             dynaShopCmd.setExecutor(new DynaShopCommand(this));
         } else {
-            getLogger().severe("Commande 'dynashop' introuvable dans plugin.yml — le plugin risque de ne pas fonctionner correctement.");
+            getLogger().severe("Command 'dynashop' not found in plugin.yml — the plugin may not work correctly.");
         }
 
         // Utiliser un executor service commun avec un nombre limité de threads
@@ -473,7 +473,7 @@ public class DynaShopPlugin extends JavaPlugin {
 
         Bukkit.getScheduler().runTaskTimerAsynchronously(this, this::flushAllCachesToStorage, 6000L, 6000L); // Toutes les 5 minutes (6000 ticks)
 
-        getLogger().info("DynaShop activé avec succès !");
+        getLogger().info("DynaShop enabled.");
     }
 
     private void init() {
@@ -670,7 +670,7 @@ public class DynaShopPlugin extends JavaPlugin {
             recipeCache.invalidate(baseKey);
         }
 
-        debug("Cache invalidé pour " + baseKey);
+        debug("Cache invalidated for " + baseKey);
     }
 
     public void load() {
@@ -698,7 +698,7 @@ public class DynaShopPlugin extends JavaPlugin {
         if (!configLangFile.exists()) {
             saveResource("lang.yml", false);
         }
-        this.configLang = YamlConfiguration.loadConfiguration(configLangFile);
+        this.configLang = fr.tylwen.satyria.dynashop.config.LangFileUpdater.load(this, configLangFile);
 
         // Configuration des paramètres
         File configFile = new File(getDataFolder(), "config.yml");
@@ -882,7 +882,7 @@ public class DynaShopPlugin extends JavaPlugin {
      * Synchronise les données du cache avec le stockage persistant
      */
     public void flushAllCachesToStorage() {
-        getLogger().fine("Sauvegarde périodique du cache vers le stockage...");
+        getLogger().fine("Saving cache to storage (periodic)...");
         
         // Synchroniser les prix
         for (String key : priceCache.keySet()) {
@@ -952,13 +952,13 @@ public class DynaShopPlugin extends JavaPlugin {
         // Annuler explicitement les tâches
         if (dynamicPricesTaskId != 0) {
             getServer().getScheduler().cancelTask(dynamicPricesTaskId);
-            getLogger().info("Tâche DynamicPricesTask annulée (ID: " + dynamicPricesTaskId + ")");
+            getLogger().info("DynamicPricesTask cancelled (ID: " + dynamicPricesTaskId + ")");
         }
 
         // Il faut tout désactiver du plugin
         if (waitForShopsTaskId != 0) {
             getServer().getScheduler().cancelTask(waitForShopsTaskId);
-            getLogger().info("Tâche WaitForShopsTask annulée (ID: " + waitForShopsTaskId + ")");
+            getLogger().info("WaitForShopsTask cancelled (ID: " + waitForShopsTaskId + ")");
         }
         
         // Arrêter le gestionnaire de mises à jour en batch

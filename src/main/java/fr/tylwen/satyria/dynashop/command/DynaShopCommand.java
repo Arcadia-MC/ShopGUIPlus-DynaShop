@@ -49,7 +49,7 @@ public class DynaShopCommand implements CommandExecutor {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
             sender.sendMessage("§eDynaShop Plugin - Version " + plugin.getDescription().getVersion());
-            sender.sendMessage("§eUtilisez /dynashop help pour la liste des commandes.");
+            sender.sendMessage("§eUse /dynashop help for the list of commands.");
             return true;
         }
         
@@ -62,7 +62,7 @@ public class DynaShopCommand implements CommandExecutor {
 
         if (args.length >= 1 && subCommandName.equals("purgehistory")) {
             if (!sender.hasPermission("dynashop.admin.history")) {
-                sender.sendMessage("§cVous n'avez pas la permission d'utiliser cette commande.");
+                sender.sendMessage("§cYou don't have permission to use this command.");
                 return true;
             }
             int days;
@@ -72,12 +72,12 @@ public class DynaShopCommand implements CommandExecutor {
                 sender.sendMessage("§cUsage: /dynashop purgehistory [days]");
                 return true;
             }
-            sender.sendMessage("§aSuppression des données d'historique plus anciennes que " + days + " jours...");
+            sender.sendMessage("§aDeleting history data older than " + days + " days...");
             
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
                 plugin.getStorageManager().purgeOldPriceHistory(days);
                 Bukkit.getScheduler().runTask(plugin, () -> 
-                    sender.sendMessage("§aNettoyage terminé!")
+                    sender.sendMessage("§aCleanup complete!")
                 );
             });
             return true;
@@ -86,13 +86,13 @@ public class DynaShopCommand implements CommandExecutor {
         SubCommand subCommand = subCommands.get(subCommandName);
         
         if (subCommand == null) {
-            sender.sendMessage("§cCommande inconnue. Utilisez /dynashop help pour la liste des commandes.");
+            sender.sendMessage("§cUnknown command. Use /dynashop help for the list of commands.");
             return true;
         }
         
         // Vérifier la permission
         if (!subCommand.getPermission().isEmpty() && !sender.hasPermission(subCommand.getPermission())) {
-            sender.sendMessage("§cVous n'avez pas la permission d'utiliser cette commande.");
+            sender.sendMessage("§cYou don't have permission to use this command.");
             return true;
         }
         

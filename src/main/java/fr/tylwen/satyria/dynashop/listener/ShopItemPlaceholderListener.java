@@ -161,13 +161,13 @@ public class ShopItemPlaceholderListener implements Listener {
                     shopTitlePatterns.put(shop.getId(),
                         Pattern.compile(regexBuilder.toString(), Pattern.CASE_INSENSITIVE));
                 } catch (Exception e) {
-                    plugin.getLogger().warning("DynaShop: impossible de compiler le pattern pour le shop '" + shop.getId() + "': " + e.getMessage());
+                    plugin.getLogger().warning("DynaShop: could not compile the pattern for shop '" + shop.getId() + "': " + e.getMessage());
                 }
             }
             shopPatternsBuilt = true;
-            plugin.getLogger().info("DynaShop: " + shopTitlePatterns.size() + " patterns de titres de shops mis en cache.");
+            plugin.getLogger().info("DynaShop: " + shopTitlePatterns.size() + " shop title patterns cached.");
         } catch (Exception e) {
-            plugin.getLogger().warning("DynaShop: erreur lors de la construction des patterns de titres: " + e.getMessage());
+            plugin.getLogger().warning("DynaShop: error while building title patterns: " + e.getMessage());
         }
     }
 

@@ -555,13 +555,13 @@ public class MarketTrendAnalyzer {
         if (sma5[lastSma5 - 1] < sma20[lastSma20 - 1] && sma5[lastSma5] > sma20[lastSma20]) {
             signals.add(new TradingSignal(
                 TradingSignalType.GOLDEN_CROSS, 
-                "Croisement haussier SMA5 > SMA20",
+                "Bullish crossover SMA5 > SMA20",
                 points.get(points.size() - 1).getTimestamp()
             ));
         } else if (sma5[lastSma5 - 1] > sma20[lastSma20 - 1] && sma5[lastSma5] < sma20[lastSma20]) {
             signals.add(new TradingSignal(
                 TradingSignalType.DEATH_CROSS, 
-                "Croisement baissier SMA5 < SMA20",
+                "Bearish crossover SMA5 < SMA20",
                 points.get(points.size() - 1).getTimestamp()
             ));
         }
@@ -570,13 +570,13 @@ public class MarketTrendAnalyzer {
         if (rsi[lastRsi] > 70) {
             signals.add(new TradingSignal(
                 TradingSignalType.OVERBOUGHT, 
-                "RSI en zone de surachat (>" + Math.round(rsi[lastRsi]) + ")",
+                "RSI in overbought zone (>" + Math.round(rsi[lastRsi]) + ")",
                 points.get(points.size() - 1).getTimestamp()
             ));
         } else if (rsi[lastRsi] < 30) {
             signals.add(new TradingSignal(
                 TradingSignalType.OVERSOLD, 
-                "RSI en zone de survente (<" + Math.round(rsi[lastRsi]) + ")",
+                "RSI in oversold zone (<" + Math.round(rsi[lastRsi]) + ")",
                 points.get(points.size() - 1).getTimestamp()
             ));
         }
@@ -587,14 +587,14 @@ public class MarketTrendAnalyzer {
                 macd.macdLine[lastMacd] > macd.signalLine[lastSignal]) {
                 signals.add(new TradingSignal(
                     TradingSignalType.MACD_BULLISH_CROSS, 
-                    "Croisement haussier du MACD",
+                    "MACD bullish crossover",
                     points.get(points.size() - 1).getTimestamp()
                 ));
             } else if (macd.macdLine[lastMacd - 1] > macd.signalLine[lastSignal - 1] && 
                        macd.macdLine[lastMacd] < macd.signalLine[lastSignal]) {
                 signals.add(new TradingSignal(
                     TradingSignalType.MACD_BEARISH_CROSS, 
-                    "Croisement baissier du MACD",
+                    "MACD bearish crossover",
                     points.get(points.size() - 1).getTimestamp()
                 ));
             }
@@ -604,13 +604,13 @@ public class MarketTrendAnalyzer {
         if (prices[lastPrice] > bands.upper[lastBands]) {
             signals.add(new TradingSignal(
                 TradingSignalType.PRICE_ABOVE_UPPER_BAND, 
-                "Prix au-dessus de la bande supérieure de Bollinger",
+                "Price above the upper Bollinger band",
                 points.get(points.size() - 1).getTimestamp()
             ));
         } else if (prices[lastPrice] < bands.lower[lastBands]) {
             signals.add(new TradingSignal(
                 TradingSignalType.PRICE_BELOW_LOWER_BAND, 
-                "Prix en-dessous de la bande inférieure de Bollinger",
+                "Price below the lower Bollinger band",
                 points.get(points.size() - 1).getTimestamp()
             ));
         }

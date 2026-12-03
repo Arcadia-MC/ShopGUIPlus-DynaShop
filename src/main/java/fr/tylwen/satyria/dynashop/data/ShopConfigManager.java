@@ -121,7 +121,7 @@ public class ShopConfigManager {
                 shopIds.add(shop.getId());
             }
         } catch (Exception e) {
-            plugin.getLogger().severe("Erreur lors de la récupération des shops: " + e.getMessage());
+            plugin.getLogger().severe("Error while fetching shops: " + e.getMessage());
             e.printStackTrace();
         }
         
@@ -151,7 +151,7 @@ public class ShopConfigManager {
                 }
             }
         } catch (Exception e) {
-            plugin.getLogger().severe("Erreur lors de la récupération des items du shop " + shopId + ": " + e.getMessage());
+            plugin.getLogger().severe("Error while fetching items of shop " + shopId + ": " + e.getMessage());
             e.printStackTrace();
         }
         
@@ -1227,7 +1227,7 @@ public class ShopConfigManager {
                                 return jsonName.replaceAll(".*\"text\":\"([^\"]+)\".*", "$1");
                             }
                         } catch (Exception e) {
-                            plugin.getLogger().warning("Erreur lors du parsing du nom JSON: " + e.getMessage());
+                            plugin.getLogger().warning("Error while parsing the JSON name: " + e.getMessage());
                         }
                     }
                 }
@@ -1237,7 +1237,7 @@ public class ShopConfigManager {
                 return nbtName; // Retourne le nom extrait des NBT data
             }
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors de l'accès aux NBT data avec NBTAPI: " + e.getMessage());
+            plugin.getLogger().warning("Error while reading NBT data with NBTAPI: " + e.getMessage());
         }
         
         // 2. Traduction via fichier si locale connue
@@ -1324,7 +1324,7 @@ public class ShopConfigManager {
                                 return jsonName.replaceAll(".*\"text\":\"([^\"]+)\".*", "$1");
                             }
                         } catch (Exception e) {
-                            plugin.getLogger().warning("Erreur lors du parsing du nom JSON: " + e.getMessage());
+                            plugin.getLogger().warning("Error while parsing the JSON name: " + e.getMessage());
                         }
                     }
                 }
@@ -1353,7 +1353,7 @@ public class ShopConfigManager {
                 }
             }
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors de l'accès aux NBT data avec NBTAPI: " + e.getMessage());
+            plugin.getLogger().warning("Error while reading NBT data with NBTAPI: " + e.getMessage());
         }
         
         // 2. Traduction via fichier si locale connue
@@ -1388,19 +1388,19 @@ public class ShopConfigManager {
                         
                         // Construire un nom descriptif
                         StringBuilder nameBuilder = new StringBuilder();
-                        nameBuilder.append("Potion de ");
+                        nameBuilder.append("Potion of");
                         nameBuilder.append(" ").append(translatePotionType(potionType, locale));
                         if (level > 1) {
                             nameBuilder.append(" ").append(toRomanNumeral(level));
                         }
                         if (shopItem.getItem().getType() == Material.SPLASH_POTION) {
-                            nameBuilder.append(" ").append("jetable");
+                            nameBuilder.append(" ").append("(Splash)");
                         } else if (shopItem.getItem().getType() == Material.LINGERING_POTION) {
-                            nameBuilder.append(" ").append("persistante");
+                            nameBuilder.append(" ").append("(Lingering)");
                         }
                         if (extended) {
                             // nameBuilder.append(" (étendue)");
-                            nameBuilder.append(" ").append("(Durée prolongée)");
+                            nameBuilder.append(" ").append("(Extended)");
                         }
                         translated = nameBuilder.toString();
                     }

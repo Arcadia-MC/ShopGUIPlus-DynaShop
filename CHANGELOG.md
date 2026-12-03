@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.1
+
+### English by default
+- Console messages and `/dynashop` command replies (including `/dynashop reload`) are now in English. Many were still in French.
+- The default `lang.yml` is fully English; the Discord messages were French. A French version ships as `lang_fr.yml`.
+- Existing `lang.yml` files are updated at startup: Discord messages that still have the old French default text switch to English, missing messages are added, and your own edits are kept. The previous file is saved as `lang.yml.bak`. To keep French, use `lang_fr.yml` (see [docs/CONFIGURATION.md](docs/CONFIGURATION.md)).
+
 ## 2.0.0
 
 Upgrading from 1.x: read [docs/MIGRATION.md](docs/MIGRATION.md). Your `config.yml` needs the new `api:` and `dynamic-pricing:` sections.

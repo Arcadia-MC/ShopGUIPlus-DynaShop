@@ -100,7 +100,7 @@ public class ItemNameManager {
                     provider = new ItemNameProvider_1_16();
                 }
             } catch (Exception e) {
-                logger.warning("[DynaShopGUI+] Erreur lors de la détection du fournisseur de noms d'items: " + e.getMessage());
+                logger.warning("[DynaShopGUI+] Error while detecting the item name provider: " + e.getMessage());
             }
         }
 
@@ -115,9 +115,9 @@ public class ItemNameManager {
 
         if (provider == null || !provider.isCompatible()) {
             provider = new ItemNameProviderFallback();
-            logger.warning("[DynaShopGUI+] Aucun fournisseur de noms d'items compatible trouvé. Utilisation du fallback.");
+            logger.warning("[DynaShopGUI+] No compatible item name provider found. Using the fallback.");
         } else {
-            logger.info("[DynaShopGUI+] Utilisation du fournisseur: " + provider.getClass().getSimpleName());
+            logger.info("[DynaShopGUI+] Using provider: " + provider.getClass().getSimpleName());
         }
     }
 
@@ -125,14 +125,14 @@ public class ItemNameManager {
      * Récupère le nom localisé d'un item selon la version du serveur
      */
     public static String getLocalizedName(ItemStack item, Player player) {
-        if (item == null) return "Item inconnu";
+        if (item == null) return "Unknown item";
         
         try {
             String name = provider.getLocalizedName(item, player);
-            DynaShopPlugin.getInstance().info("Nom localisé récupéré: " + name);
+            DynaShopPlugin.getInstance().info("Localized name retrieved: " + name);
             return name != null ? name : formatMaterialName(item.getType().name());
         } catch (Exception e) {
-            logger.warning("[DynaShopGUI+] Erreur lors de la récupération du nom localisé: " + e.getMessage());
+            logger.warning("[DynaShopGUI+] Error while getting the localized name: " + e.getMessage());
             return formatMaterialName(item.getType().name());
         }
     }

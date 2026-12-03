@@ -97,8 +97,8 @@ public class MinecraftRecipeValidator {
         List<Recipe> minecraftRecipes = getMinecraftRecipes(resultMaterial);
         if (minecraftRecipes.isEmpty()) {
             // Aucune recette Minecraft trouvée - autoriser la recette custom
-            plugin.getLogger().info("Aucune recette Minecraft trouvée pour " + resultMaterial + " - autorisation de la recette custom");
-            RecipeMatchResult result = new RecipeMatchResult(true, null, Arrays.asList("Recette custom autorisée"), 1.0);
+            plugin.getLogger().info("No Minecraft recipe found for " + resultMaterial + " - allowing the custom recipe");
+            RecipeMatchResult result = new RecipeMatchResult(true, null, Arrays.asList("Custom recipe allowed"), 1.0);
             validationCache.put(cacheKey, result);
             return result;
         }
@@ -130,7 +130,7 @@ public class MinecraftRecipeValidator {
                 }
             }
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors de la récupération des recettes pour " + material + ": " + e.getMessage());
+            plugin.getLogger().warning("Error while fetching recipes for " + material + ": " + e.getMessage());
         }
         
         recipeCache.put(material, recipes);
@@ -159,7 +159,7 @@ public class MinecraftRecipeValidator {
         boolean isValid = bestSimilarity >= 0.8; // Seuil de similarité de 80%
         
         if (!isValid && bestRecipe != null) {
-            plugin.getLogger().warning("Recette configurée ne correspond pas aux recettes Minecraft (similarité: " + 
+            plugin.getLogger().warning("Configured recipe does not match the Minecraft recipes (similarity: " + 
                                       String.format("%.2f", bestSimilarity * 100) + "%)");
             for (String issue : bestIssues) {
                 plugin.getLogger().warning("  - " + issue);
@@ -280,7 +280,7 @@ public class MinecraftRecipeValidator {
                 ingredients.add(addition.clone());
             }
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors de l'extraction des ingrédients de SmithingRecipe: " + e.getMessage());
+            plugin.getLogger().warning("Error while extracting SmithingRecipe ingredients: " + e.getMessage());
         }
         
         return ingredients;
@@ -348,10 +348,10 @@ public class MinecraftRecipeValidator {
             int actualAmount = configuredMap.getOrDefault(material, 0);
             
             if (actualAmount == 0) {
-                issues.add("Ingrédient manquant: " + material.name());
+                issues.add("Missing ingredient: " + material.name());
             } else if (actualAmount != expectedAmount) {
-                issues.add("Quantité incorrecte pour " + material.name() + 
-                          " (attendu: " + expectedAmount + ", configuré: " + actualAmount + ")");
+                issues.add("Wrong amount for " + material.name() + 
+                          " (expected: " + expectedAmount + ", configured: " + actualAmount + ")");
             }
         }
         
@@ -359,7 +359,7 @@ public class MinecraftRecipeValidator {
         for (Map.Entry<Material, Integer> entry : configuredMap.entrySet()) {
             Material material = entry.getKey();
             if (!minecraftMap.containsKey(material)) {
-                issues.add("Ingrédient en trop: " + material.name());
+                issues.add("Extra ingredient: " + material.name());
             }
         }
         

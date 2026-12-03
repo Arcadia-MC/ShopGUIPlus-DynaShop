@@ -337,7 +337,7 @@ public class BatchDatabaseUpdater {
                     price.getStock()
                 );
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors de la mise à jour du prix pour " + shopID + ":" + itemID + ": " + e.getMessage());
+                plugin.getLogger().severe("Error while updating the price for " + shopID + ":" + itemID + ": " + e.getMessage());
                 // Remettre dans la file d'attente pour réessayer plus tard
                 pendingUpdates.put(shopID + ":" + itemID, price);
             }

@@ -214,7 +214,7 @@ public class PriceRecipe {
             // plugin.info(shopID + ":" + itemID + " - Processing ingredient: " + ingredient);
 
             if (ingredient == null || ingredient.getType() == Material.AIR) {
-                plugin.getLogger().warning("Ingrédient null ou vide : " + ingredient);
+                plugin.getLogger().warning("Null or empty ingredient: " + ingredient);
                 continue;
             }
             
@@ -1214,7 +1214,7 @@ public class PriceRecipe {
         // Vérifier que tous les caractères ont un ingrédient correspondant
         for (Character c : patternChars) {
             if (!ingredientsSection.contains(String.valueOf(c))) {
-                plugin.getLogger().warning("Caractère manquant dans les ingrédients: " + c);
+                plugin.getLogger().warning("Character missing from ingredients: " + c);
                 // Si vous voulez échouer rapidement, vous pouvez retourner une liste vide ici
             }
         }
@@ -2130,10 +2130,10 @@ public class PriceRecipe {
         boolean useEnhancedCalculator = plugin.getConfig().getBoolean("recipe.use-minecraft-validation", true);
         
         if (useEnhancedCalculator) {
-            plugin.debug("Utilisation du calculateur amélioré avec validation Minecraft pour " + shopID + ":" + itemID);
+            plugin.debug("Using the enhanced calculator with Minecraft validation for " + shopID + ":" + itemID);
             return enhancedCalculator.calculateWithMinecraftValidation(shopID, itemID, visitedItems, lastResults);
         } else {
-            plugin.debug("Utilisation du calculateur traditionnel pour " + shopID + ":" + itemID);
+            plugin.debug("Using the traditional calculator for " + shopID + ":" + itemID);
             return calculateRecipeValues(shopID, itemID, visitedItems, lastResults);
         }
     }

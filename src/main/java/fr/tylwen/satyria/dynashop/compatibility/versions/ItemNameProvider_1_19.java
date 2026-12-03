@@ -52,9 +52,9 @@ public class ItemNameProvider_1_19 implements ItemNameProvider {
                 Class<?> iChatBaseComponentClass = Class.forName("net.minecraft.server." + detectedVersion + ".IChatBaseComponent");
                 getStringMethod = iChatBaseComponentClass.getMethod("getString");
                 
-                Bukkit.getLogger().info("[DynaShopGUI+] Version 1.19 détectée: " + detectedVersion);
+                Bukkit.getLogger().info("[DynaShopGUI+] Version 1.19 detected: " + detectedVersion);
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[DynaShopGUI+] Échec du chargement du fournisseur 1.19: " + e.getMessage());
+                Bukkit.getLogger().warning("[DynaShopGUI+] Failed to load the 1.19 provider: " + e.getMessage());
             }
         }
     }

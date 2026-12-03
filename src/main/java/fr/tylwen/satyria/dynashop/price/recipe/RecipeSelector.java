@@ -126,7 +126,7 @@ public class RecipeSelector {
         }
         
         if (costInfos.isEmpty()) {
-            plugin.getLogger().warning("Aucune recette ne satisfait les critères de sélection");
+            plugin.getLogger().warning("No recipe meets the selection criteria");
             return recipes.get(0); // Retourner la première recette par défaut
         }
         
@@ -134,7 +134,7 @@ public class RecipeSelector {
         costInfos.sort(createComparator(criteria));
         
         RecipeCostInfo bestCostInfo = costInfos.get(0);
-        plugin.getLogger().info("Recette sélectionnée: coût=" + bestCostInfo.getTotalCost() + 
+        plugin.getLogger().info("Selected recipe: cost=" + bestCostInfo.getTotalCost() + 
                                ", stock=" + bestCostInfo.getMinAvailableStock() + 
                                ", vanilla=" + bestCostInfo.isVanillaRecipe());
         
@@ -240,11 +240,11 @@ public class RecipeSelector {
                 );
             }
             
-            plugin.getLogger().fine("Aucun prix trouvé pour l'ingrédient: " + ingredient.getType());
+            plugin.getLogger().fine("No price found for ingredient: " + ingredient.getType());
             return null;
             
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors de la recherche de prix pour " + ingredient.getType() + ": " + e.getMessage());
+            plugin.getLogger().warning("Error while looking up the price for " + ingredient.getType() + ": " + e.getMessage());
             return null;
         }
     }
@@ -269,7 +269,7 @@ public class RecipeSelector {
             return new FoundItem("", "", false);
             
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors de la recherche d'item dans les shops: " + e.getMessage());
+            plugin.getLogger().warning("Error while searching for the item in shops: " + e.getMessage());
             return new FoundItem("", "", false);
         }
     }
