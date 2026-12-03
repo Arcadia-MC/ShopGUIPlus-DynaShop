@@ -127,8 +127,11 @@ public class ShopItemPlaceholderListener implements Listener {
     public ShopItemPlaceholderListener(DynaShopPlugin plugin) {
         this.plugin = plugin;
         // this.guiRefreshDefaultItems = plugin.getConfig().getLong("gui-refresh.default-items", 2000); // Augmenté à 2 secondes
-        this.guiRefreshDefaultItems = plugin.getConfig().getLong("gui-refresh.default-items", 1000);
-        this.guiRefreshCriticalItems = plugin.getConfig().getLong("gui-refresh.critical-items", 300);
+        // config.yml uses gui.refresh.*; the old gui-refresh.* spelling is still accepted
+        this.guiRefreshDefaultItems = plugin.getConfig().getLong("gui.refresh.default-items",
+            plugin.getConfig().getLong("gui-refresh.default-items", 1000));
+        this.guiRefreshCriticalItems = plugin.getConfig().getLong("gui.refresh.critical-items",
+            plugin.getConfig().getLong("gui-refresh.critical-items", 300));
         this.forceRefresh = plugin.isRealTimeMode();
         
         // Planifier un nettoyage périodique des maps
@@ -652,7 +655,10 @@ public class ShopItemPlaceholderListener implements Listener {
                 .replace("%dynashop_current_buy_trend%", prices.getOrDefault("buy_trend", ""))
                 .replace("%dynashop_current_sell_trend%", prices.getOrDefault("sell_trend", ""))
                 .replace("%dynashop_current_buy_variation%", prices.getOrDefault("buy_variation", "N/A"))
-                .replace("%dynashop_current_sell_variation%", prices.getOrDefault("sell_variation", "N/A"));
+                .replace("%dynashop_current_sell_variation%", prices.getOrDefault("sell_variation", "N/A"))
+                .replace("%dynashop_current_dynamic_enabled%", prices.getOrDefault("dynamic_enabled", "true"))
+                .replace("%dynashop_current_dynamic_status%", prices.getOrDefault("dynamic_status", ""))
+                .replace("%dynashop_current_mode%", prices.getOrDefault("mode", "NONE"));
         
         // Remplacements conditionnels pour les statuts de limite
         if (line.contains("%dynashop_current_buy_limit_status%")) {
@@ -733,7 +739,10 @@ public class ShopItemPlaceholderListener implements Listener {
                     .replace("%dynashop_current_buy_trend%", "Loading...")
                     .replace("%dynashop_current_sell_trend%", "Loading...")
                     .replace("%dynashop_current_buy_variation%", "Loading...")
-                    .replace("%dynashop_current_sell_variation%", "Loading...");
+                    .replace("%dynashop_current_sell_variation%", "Loading...")
+                    .replace("%dynashop_current_dynamic_enabled%", "...")
+                    .replace("%dynashop_current_dynamic_status%", "...")
+                    .replace("%dynashop_current_mode%", "...");
                 processed.add(tempLine);
             } else {
                 processed.add(line);
@@ -1095,7 +1104,7 @@ public class ShopItemPlaceholderListener implements Listener {
         final int[] lastCenterQuantity = {info.getItemStack().getAmount()};
         
         // Déterminer l'intervalle de rafraîchissement
-        boolean isCriticalItem = plugin.getConfigMain().getStringList("critical-items").contains(info.getShopId() + ":" + info.getItemId());
+        boolean isCriticalItem = criticalItems().contains(info.getShopId() + ":" + info.getItemId());
         final long refreshInterval = isCriticalItem ? guiRefreshCriticalItems : guiRefreshDefaultItems;
 
         // Démarrer la tâche de rafraîchissement
@@ -1171,7 +1180,7 @@ public class ShopItemPlaceholderListener implements Listener {
         final String finalBaseShopId = baseShopId;
         
         // Forcer le rafraîchissement pour les items critiques
-        List<String> criticalItems = plugin.getConfigMain().getStringList("critical-items");
+        List<String> criticalItems = criticalItems();
         boolean isCriticalItem = criticalItems.contains(baseShopId + ":" + itemId);
         forceRefresh = forceRefresh || isCriticalItem;
         
@@ -1210,6 +1219,21 @@ public class ShopItemPlaceholderListener implements Listener {
         if (buyType == DynaShopType.NONE || buyType == DynaShopType.UNKNOWN) { buyType = generalType; }
         if (sellType == DynaShopType.NONE || sellType == DynaShopType.UNKNOWN) { sellType = generalType; }
 
+        // Dynamic pricing state (%dynashop_current_dynamic_enabled%, _dynamic_status%, _mode%)
+        boolean dynamicEnabled = plugin.getPricingControl().isEnabled(shopId, itemId);
+        boolean dynaConfigured = plugin.getShopConfigManager().isDynaShopConfigured(shopId, itemId);
+        prices.put("dynamic_enabled", String.valueOf(dynamicEnabled));
+        prices.put("dynamic_status", ChatColor.translateAlternateColorCodes('&', dynamicEnabled && dynaConfigured
+            ? plugin.getLangConfig().getPlaceholderDynamicPrice()
+            : plugin.getLangConfig().getPlaceholderFixedPrice()));
+        prices.put("mode", fr.tylwen.satyria.dynashop.api.ItemSnapshot.modeOf(plugin, shopId, itemId, dynamicEnabled, dynaConfigured));
+        if (!dynamicEnabled) {
+            // Plain ShopGUI+ item: no stock, recipe or link behaviour
+            generalType = DynaShopType.NONE;
+            buyType = DynaShopType.NONE;
+            sellType = DynaShopType.NONE;
+        }
+
         // Real price
         if (plugin.getShopConfigManager().getItemValue(shopId, itemId, "buyPrice", Double.class).orElse(-1.0) < 0) {
             prices.put("real_buy", "-1");
@@ -1244,8 +1268,15 @@ public class ShopItemPlaceholderListener implements Listener {
         // Remplir les prix de base
         if (price != null) {
             fillBasicPrices(prices, price, quantity);
-            fillPriceTrends(prices, price, shopId, itemId);
+            if (dynamicEnabled) {
+                fillPriceTrends(prices, price, shopId, itemId);
+            }
         }
+        // Lines with an empty trend/variation are hidden
+        prices.putIfAbsent("buy_trend", "");
+        prices.putIfAbsent("sell_trend", "");
+        prices.putIfAbsent("buy_variation", "");
+        prices.putIfAbsent("sell_variation", "");
         fillModifierInfo(prices, player, shopId, itemId);
 
         // Identifier les modes
@@ -1273,7 +1304,10 @@ public class ShopItemPlaceholderListener implements Listener {
                     linkedItemId = parts[1];
                     
                     // Vérifier le type de l'item lié
-                    DynaShopType linkedType = plugin.getShopConfigManager().getTypeDynaShop(linkedShopId, linkedItemId);
+                    // A disabled target has unlimited stock (plain ShopGUI+ item): no stock line.
+                    DynaShopType linkedType = plugin.getPricingControl().isDisabled(linkedShopId, linkedItemId)
+                        ? DynaShopType.NONE
+                        : plugin.getShopConfigManager().getTypeDynaShop(linkedShopId, linkedItemId);
                     linkedToStock = linkedType == DynaShopType.STOCK;
                     linkedToStaticStock = linkedType == DynaShopType.STATIC_STOCK;
                 }
@@ -1311,8 +1345,16 @@ public class ShopItemPlaceholderListener implements Listener {
         }
 
         // Récupérer les informations de limites si joueur non null
-        if (player != null) {
+        if (player != null && dynamicEnabled) {
             fillLimitInfo(prices, player, shopId, itemId);
+        } else {
+            // No DynaShop limits (no player context, or dynamic pricing disabled): unlimited, lines hidden
+            for (String side : new String[] { "buy", "sell" }) {
+                prices.put(side + "_limit", "∞");
+                prices.put(side + "_reset_time", "∞");
+                prices.put(side + "_limit_reached", "false");
+                prices.put(side + "_countdown", "∞");
+            }
         }
         
         // Formater les prix pour l'affichage
@@ -2010,6 +2052,12 @@ public class ShopItemPlaceholderListener implements Listener {
     /**
      * Méthode publique pour exposer l'ID du shop actuellement ouvert
      */
+    /** Items always refreshed in real time: cache.critical-items (legacy top-level critical-items accepted). */
+    private List<String> criticalItems() {
+        List<String> items = plugin.getConfigMain().getStringList("cache.critical-items");
+        return items.isEmpty() ? plugin.getConfigMain().getStringList("critical-items") : items;
+    }
+
     public String getCurrentShopId(Player player) {
         SimpleEntry<String, String> shopData = openShopMap.get(player.getUniqueId());
         return shopData == null ? null : shopData.getKey();

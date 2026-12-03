@@ -64,7 +64,7 @@
    ```
 
 2. **Personnaliser les messages** (`plugins/DynaShop/lang.yml`)
-   - Copiez la configuration complète depuis `DISCORD_CONFIG_EXAMPLE.md`
+   - Copiez la configuration complète depuis [CONFIG_EXAMPLE.md](CONFIG_EXAMPLE.md)
    - Adaptez les messages à votre serveur
 
 ### Étape 4 : Test et Validation
@@ -239,23 +239,10 @@
          response: "Vos shops personnels : %player_shops%"
    ```
 
-### Interface Web
+### Intégration externe
 
-1. **Dashboard Discord**
-   - Créez un dashboard web pour gérer les configurations
-   - Intégrez les statistiques en temps réel
-   - Permettez la gestion des permissions
-
-2. **API REST**
-   ```java
-   @RestController
-   public class DynaShopDiscordAPI {
-       @GetMapping("/api/discord/stats")
-       public Map<String, Object> getDiscordStats() {
-           return discordManager.getStats();
-       }
-   }
-   ```
+DynaShop n'embarque plus de site web. Pour un tableau de bord, un bot ou un site externe,
+utilisez l'API REST : voir [docs/API.md](../API.md).
 
 ## 🌟 Conseils et Bonnes Pratiques
 

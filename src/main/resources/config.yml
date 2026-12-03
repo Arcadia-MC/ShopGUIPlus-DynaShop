@@ -11,9 +11,53 @@ database:
     username: "root"
     password: ""
 
-web-dashboard:
-  enabled: false  # Enable or disable the web interface
-  port: 7070      # Port for the web interface
+# ---------------------------------------------------------------------------
+# REST API - the only way external tools (websites, dashboards, bots) talk to
+# DynaShop. JSON over HTTP, versioned under /api/v1. Full reference: docs/API.md
+# The same port also serves the built-in web dashboard (see api.dashboard).
+# ---------------------------------------------------------------------------
+api:
+  enabled: false
+  bind-address: "0.0.0.0"   # "127.0.0.1" to only accept local connections (e.g. behind a reverse proxy)
+  port: 7070
+  threads: 4                # HTTP worker threads
+  cache-seconds: 5          # GET responses are cached this long (0 = always recompute)
+  auth:
+    enabled: true           # strongly recommended; every endpoint except /api/v1/health needs a token
+    # Read token, sent as "Authorization: Bearer <token>" or "X-API-Key: <token>".
+    # Leave empty to have one generated in plugins/ShopGUIPlus-DynaShop/api-token.txt
+    token: ""
+    # Admin token for write endpoints (PUT/DELETE /api/v1/pricing/...). Empty = write endpoints disabled.
+    admin-token: ""
+    # true = anyone can READ (GET) without a token: use it for a public market page.
+    # Writes still need the admin token.
+    public-read: false
+  dashboard:
+    # Serve the built-in web dashboard at http://<server-ip>:<port>/ (needs api.enabled: true).
+    # It reads everything through this API. Without public-read, visitors are asked for the token once.
+    enabled: true
+  cors:
+    # Origins allowed to call the API from a browser, e.g. "https://shop.example.com". "*" = any origin.
+    allowed-origins: []
+  rate-limit:
+    requests-per-minute: 120  # per IP address; 0 = unlimited
+    # Behind a reverse proxy (nginx, Caddy, Cloudflare tunnel...) every request comes from the proxy's IP.
+    # List the proxy addresses here so the client IP is read from X-Forwarded-For instead. Leave empty when
+    # the API is reached directly: the header is then ignored, so clients cannot fake their IP.
+    trusted-proxies: []       # e.g. ["127.0.0.1"]
+
+# ---------------------------------------------------------------------------
+# Dynamic pricing controls. A disabled item behaves exactly like a plain
+# ShopGUI+ item: its ShopGUI+ buyPrice/sellPrice, unlimited buying and selling,
+# no DynaShop stock, limits, tax, inflation or history.
+# Per item you can also set, in the ShopGUI+ shop file:   dynaShop: { enabled: false }
+# and at runtime: /dynashop pricing disable <shop> <item>   (stored in pricing-overrides.yml)
+# Priority: runtime override > item's dynaShop.enabled > disabled-items > disabled-shops > enabled
+# ---------------------------------------------------------------------------
+dynamic-pricing:
+  enabled: true        # false = every item uses plain ShopGUI+ prices (global kill switch)
+  disabled-shops: []   # e.g. ["blocks", "spawners"]
+  disabled-items: []   # e.g. ["ores:diamond", "farm:*"]
 
 # Configuration Discord
 discord:
@@ -106,10 +150,15 @@ discord:
     help-on-error: true            # Proposer l'aide en cas d'erreur de commande
     command-suggestions: true       # Suggestions de commandes similaires
 
+# Price history feeds the API's /history, /stats and /trend endpoints.
+# FLATFILE stores it in ONE compressed file: data/history.json.gz
+# (older versions used one file per item; they are migrated automatically).
+# Only items with dynamic pricing enabled and a DynaShop mode are recorded.
 history:
+  enabled: true          # false = record nothing (history endpoints return empty data)
   retention-days: 90     # Number of days to keep historical data
   auto-purge: true       # Enable automatic purging of old data
-  save-interval: 15      # Automatic save interval (minutes)
+  save-interval: 15      # Minutes per history point (snapshot interval and grouping of trades)
 
 limit:
   sound: "ENTITY_VILLAGER_NO"

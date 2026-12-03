@@ -138,41 +138,53 @@ public class WaitForShopsTask implements Runnable {
         // Autres tâches dépendantes...
         plugin.getServer().getScheduler().runTask(plugin, plugin::setupMetrics);
 
+        // Periodic price snapshot used by the API's history/chart endpoints.
+        // Only items actively managed by DynaShop are recorded: plain ShopGUI+ items and items whose dynamic
+        // pricing is disabled have a constant price and would only bloat storage.
+        // The timer always runs and checks history.enabled each time, so /dynashop reload can switch it on or off.
+        if (!plugin.getConfigMain().getBoolean("history.enabled", true)) {
+            plugin.getLogger().info("Price history is disabled (history.enabled: false).");
+        }
+        final long periodTicks = 20L * 60L * Math.max(1, INTERVAL_MINUTES);
         plugin.getServer().getScheduler().runTaskTimerAsynchronously(plugin, () -> {
+            if (!plugin.getConfigMain().getBoolean("history.enabled", true)) {
+                return;
+            }
             try {
+                LocalDateTime now = LocalDateTime.now();
                 for (Shop shop : ShopGuiPlusApi.getPlugin().getShopManager().getShops()) {
                     for (ShopItem item : shop.getShopItems()) {
+                        String shopId = shop.getId();
+                        String itemId = item.getId();
+                        if (!plugin.getPricingControl().isManaged(shopId, itemId)) {
+                            continue;
+                        }
                         try {
-                            DynamicPrice price = plugin.getDynaShopListener().getOrLoadPrice(null, shop.getId(), item.getId(), item.getItem(), new HashSet<>(), new HashMap<>());
-                            if (price != null) {
-                                // Récupérer l'historique existant
-                                PriceHistory history = plugin.getStorageManager().getPriceHistory(shop.getId(), item.getId());
-                                
-                                // Ajouter un nouveau point toutes les heures
-                                LocalDateTime now = LocalDateTime.now();
-                                if (history.getDataPoints().isEmpty() || history.getDataPoints().get(history.getDataPoints().size() - 1).getTimestamp().plusMinutes(INTERVAL_MINUTES).isBefore(now)) {
-
-                                    PriceDataPoint dataPoint = new PriceDataPoint(
-                                        now, 
-                                        price.getBuyPrice(), price.getBuyPrice(), price.getBuyPrice(), price.getBuyPrice(),
-                                        price.getSellPrice(), price.getSellPrice(), price.getSellPrice(), price.getSellPrice(),
-                                        0
-                                    );
-
-                                    history.addDataPoint(dataPoint);
-                                    plugin.getStorageManager().savePriceDataPoint(shop.getId(), item.getId(), dataPoint, INTERVAL_MINUTES);
-
-                                    // plugin.getLogger().info("Point d'historique ajouté pour " + shop.getId() + ":" + item.getId());
-                                }
+                            DynamicPrice price = plugin.getDynaShopListener().getOrLoadPrice(null, shopId, itemId, item.getItem(), new HashSet<>(), new HashMap<>());
+                            if (price == null) {
+                                continue;
                             }
+                            java.util.List<PriceDataPoint> points = plugin.getStorageManager().getPriceHistory(shopId, itemId).getDataPoints();
+                            PriceDataPoint last = points.isEmpty() ? null : points.get(points.size() - 1);
+                            if (last != null && !last.getTimestamp().plusMinutes(INTERVAL_MINUTES).isBefore(now)) {
+                                continue; // a transaction already recorded a point in this interval
+                            }
+                            PriceDataPoint dataPoint = new PriceDataPoint(
+                                now,
+                                price.getBuyPrice(), price.getBuyPrice(), price.getBuyPrice(), price.getBuyPrice(),
+                                price.getSellPrice(), price.getSellPrice(), price.getSellPrice(), price.getSellPrice(),
+                                0
+                            );
+                            // savePriceDataPoint appends (or merges) the point itself: do not add it twice
+                            plugin.getStorageManager().savePriceDataPoint(shopId, itemId, dataPoint, INTERVAL_MINUTES);
                         } catch (Exception e) {
-                            plugin.getLogger().warning("Erreur lors de l'enregistrement de l'historique pour " + shop.getId() + ":" + item.getId() + ": " + e.getMessage());
+                            plugin.getLogger().warning("Could not record price history for " + shopId + ":" + itemId + ": " + e.getMessage());
                         }
                     }
                 }
             } catch (ShopsNotLoadedException e) {
-                e.printStackTrace();
+                plugin.getLogger().warning("Shops not loaded, skipping price history snapshot.");
             }
-        }, 20 * 60 * 5, 20 * 60 * 15); // Démarrer après 5 minutes, puis toutes les 15 minutes
+        }, 20L * 60L * 5L, periodTicks); // first run after 5 minutes, then every history.save-interval minutes
     }
 }

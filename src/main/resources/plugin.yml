@@ -3,7 +3,7 @@ prefix: DynaShop
 author: Tylwen
 main: fr.tylwen.satyria.dynashop.DynaShopPlugin
 version: ${dynashop.version}
-description: Plugin de gestion de boutique dynamique pour Minecraft
+description: Dynamic pricing, stock and REST API addon for ShopGUI+
 website: https://github.com/Tylwen/ShopGUIPlus-DynaShop
 license: AGPL-3.0
 api-version: '1.20'
@@ -47,6 +47,14 @@ commands:
             description: Réinitialiser toutes les limites d'achat/vente
             usage: /<command> limit resetall <player>
             permission: dynashop.admin.limit.resetall
+      pricing:
+        description: Enable or disable dynamic pricing for an item
+        usage: /<command> pricing <status|enable|disable|reset|list> [shop] [item]
+        permission: dynashop.admin.pricing
+      purgehistory:
+        description: Delete price history older than N days
+        usage: /<command> purgehistory [days]
+        permission: dynashop.admin.history
       inflation:
         description: Gérer l'inflation
         usage: /<command> inflation <action> [args]
@@ -98,6 +106,21 @@ commands:
 #     default: true
 #   dynashop.set:
 permissions:
+  dynashop.command:
+    description: Use /dynashop
+    default: op
+  dynashop.reload:
+    description: Reload DynaShop (config, shops, pricing switches, API)
+    default: op
+  dynashop.admin.pricing:
+    description: Enable or disable dynamic pricing per item (/dynashop pricing)
+    default: op
+  dynashop.admin.history:
+    description: Purge price history (/dynashop purgehistory)
+    default: op
+  dynashop.admin:
+    description: Manage inflation (/dynashop inflation)
+    default: op
   dynashop.admin.limit:
     description: Permet de gérer les limites de transaction
     default: op

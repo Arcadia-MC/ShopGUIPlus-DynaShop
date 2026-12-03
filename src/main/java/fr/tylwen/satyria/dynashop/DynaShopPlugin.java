@@ -88,7 +88,8 @@ import fr.tylwen.satyria.dynashop.system.TaxService;
 import fr.tylwen.satyria.dynashop.system.TransactionLimiter;
 import fr.tylwen.satyria.dynashop.task.WaitForShopsTask;
 import fr.tylwen.satyria.dynashop.utils.PriceFormatter;
-import fr.tylwen.satyria.dynashop.web.MarketWebServer;
+import fr.tylwen.satyria.dynashop.api.DynaShopApiServer;
+import fr.tylwen.satyria.dynashop.system.DynamicPricingControl;
 // import fr.tylwen.satyria.dynashop.data.ShopFile;
 // import net.brcdev.shopgui.ShopGuiPlugin;
 // import net.brcdev.shopgui.ShopGuiPlugin;
@@ -153,8 +154,6 @@ public class DynaShopPlugin extends JavaPlugin {
     // private int dynamicPricesTaskId;
     // private int waitForShopsTaskId;
     
-    // private MarketWebServer webServer;
-    // private int webServerPort = 7070; // Port par défaut
 
     // // private RecipeCacheManager recipeCacheManager;
     
@@ -209,8 +208,8 @@ public class DynaShopPlugin extends JavaPlugin {
     private int dynamicPricesTaskId;
     private int waitForShopsTaskId;
     
-    private MarketWebServer webServer;
-    private int webServerPort = 7070; // Port par défaut
+    private DynaShopApiServer apiServer;
+    private DynamicPricingControl pricingControl;
     
     // private DiscordManager discordManager;
     private DiscordSRVManager discordManager;
@@ -346,8 +345,14 @@ public class DynaShopPlugin extends JavaPlugin {
         return "realtime".equalsIgnoreCase(cacheMode);
     }
     
-    public MarketWebServer getWebServer() {
-        return webServer;
+    /** The REST API server, or {@code null} when {@code api.enabled} is false. */
+    public DynaShopApiServer getApiServer() {
+        return apiServer;
+    }
+
+    /** Per-item dynamic pricing switches (see {@link DynamicPricingControl}). */
+    public DynamicPricingControl getPricingControl() {
+        return pricingControl;
     }
     
     // public DiscordManager getDiscordManager() {
@@ -414,34 +419,6 @@ public class DynaShopPlugin extends JavaPlugin {
         // // Initialiser le stockage
         storageManager.initialize();
         
-        // // Attendre un peu que l'initialisation soit terminée avant d'utiliser les données
-        // getServer().getScheduler().runTaskLater(this, () -> {
-        //     // Initialiser les autres composants qui dépendent des données
-        //     this.batchDatabaseUpdater = new BatchDatabaseUpdater(this);
-        //     this.transactionLimiter = new TransactionLimiter(this);
-            
-        //     // Maintenant que les données sont chargées, démarrer le serveur web
-        //     if (getConfig().getBoolean("web-dashboard.enabled", false)) {
-        //         webServerPort = getConfig().getInt("web-dashboard.port", webServerPort);
-        //         webServer = new MarketWebServer(this, webServerPort);
-        //         webServer.start();
-        //         getLogger().info("Dashboard web démarré sur le port " + webServerPort);
-        //     }
-            
-        //     // Enregistrer les écouteurs d'événements
-        //     getServer().getPluginManager().registerEvents(this.dynaShopListener, this);
-        //     getServer().getPluginManager().registerEvents(this.shopItemPlaceholderListener, this);
-        // }, 40); // Attendre 2 secondes (40 ticks)
-        
-        // // // Initialiser le serveur web si activé
-        // // if (getConfig().getBoolean("web-dashboard.enabled", false)) {
-        // //     webServerPort = getConfig().getInt("web-dashboard.port", 7070);
-        // //     webServer = new MarketWebServer(this, webServerPort);
-        // //     webServer.start();
-            
-        // //     getLogger().info("Dashboard web démarré sur le port " + webServerPort);
-        // // }
-        
         // Le reste du code d'initialisation (après le chargement complet du stockage)
         this.batchDatabaseUpdater = new BatchDatabaseUpdater(this);
         this.transactionLimiter = new TransactionLimiter(this);
@@ -450,14 +427,9 @@ public class DynaShopPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(this.dynaShopListener, this);
         getServer().getPluginManager().registerEvents(this.shopItemPlaceholderListener, this);
         
-        // Maintenant que les données sont chargées, démarrer le serveur web
-        boolean webServerEnabled = getConfig().getBoolean("web-dashboard.enabled", false);
-        if (webServerEnabled) {
-            webServerPort = getConfig().getInt("web-dashboard.port", 7070);
-            webServer = new MarketWebServer(this, webServerPort);
-            webServer.start();
-            info("Dashboard web démarré sur le port " + webServerPort);
-        }
+        // REST API (the only external integration point; the bundled website was removed)
+        startApiServer();
+        noticeLegacyWebFolder();
         
         // // Initialiser Discord (après tout le reste)
         // if (getConfigMain().getBoolean("discord.enabled", false)) {
@@ -488,8 +460,11 @@ public class DynaShopPlugin extends JavaPlugin {
         // setupMetrics();
 
         getServer().getScheduler().runTaskTimerAsynchronously(this, () -> {
-                // Purger l'historique plus vieux que 30 jours (configurable)
-                int daysToKeep = getConfig().getInt("history.retention-days", 30);
+                // Purger l'historique plus vieux que retention-days (si history.auto-purge)
+                if (!getConfig().getBoolean("history.auto-purge", true)) {
+                    return;
+                }
+                int daysToKeep = getConfig().getInt("history.retention-days", 90);
                 storageManager.purgeOldPriceHistory(daysToKeep);
             },
             20L * 60L * 60L * 3L,  // Délai initial: 3 heures après le démarrage
@@ -503,6 +478,7 @@ public class DynaShopPlugin extends JavaPlugin {
 
     private void init() {
         generateFiles();
+        this.pricingControl = new DynamicPricingControl(this);
         
         // Initialiser les caches AVANT les classes qui en dépendent
         this.priceCache = new CacheManager<>(this, "priceCache", 5, TimeUnit.MINUTES, 10);
@@ -699,6 +675,9 @@ public class DynaShopPlugin extends JavaPlugin {
 
     public void load() {
         generateFiles();
+        if (this.pricingControl != null) {
+            this.pricingControl.reload();
+        }
         // this.priceRecipe = new PriceRecipe(this.configMain);
         this.dataConfig = new DataConfig(this.configMain);
         this.langConfig = new LangConfig(this.configLang);
@@ -871,6 +850,8 @@ public class DynaShopPlugin extends JavaPlugin {
 
         // Arrêter les threads liés à la base
         if (batchDatabaseUpdater != null) batchDatabaseUpdater.shutdown();
+        // Flush queued limit records into the current storage before it closes (the limiter is recreated below)
+        if (transactionLimiter != null) transactionLimiter.shutdown();
         if (storageManager != null) storageManager.shutdown();
 
         // Réinitialiser les objets liés à la base
@@ -911,7 +892,10 @@ public class DynaShopPlugin extends JavaPlugin {
                 if (parts.length == 2) {
                     String shopId = parts[0];
                     String itemId = parts[1];
-                    
+                    if (pricingControl != null && pricingControl.isDisabled(shopId, itemId)) {
+                        continue;
+                    }
+
                     // Sauvegarder le prix
                     storageManager.savePrice(shopId, itemId, 
                                            price.getBuyPrice(), 
@@ -924,6 +908,43 @@ public class DynaShopPlugin extends JavaPlugin {
         // Les stocks sont inclus dans les prix, pas besoin de les sauvegarder séparément
         
         // Les limites sont gérées automatiquement par le TransactionLimiter
+    }
+
+    /** Starts the REST API if {@code api.enabled} is true. */
+    public synchronized void startApiServer() {
+        if (getConfig().isConfigurationSection("web-dashboard")) {
+            getLogger().warning("config.yml contains the old 'web-dashboard' section; it is ignored. The dashboard is now "
+                + "served by the API: set api.enabled: true (and api.dashboard.enabled). See docs/MIGRATION.md.");
+        }
+        if (!getConfig().getBoolean("api.enabled", false)) {
+            return;
+        }
+        apiServer = new DynaShopApiServer(this);
+        if (!apiServer.start()) {
+            apiServer = null;
+        }
+    }
+
+    public synchronized void stopApiServer() {
+        if (apiServer != null) {
+            apiServer.stop();
+            apiServer = null;
+        }
+    }
+
+    /** Applies new {@code api.*} settings: called by {@code /dynashop reload}. */
+    public synchronized void restartApiServer() {
+        stopApiServer();
+        startApiServer();
+    }
+
+    /** The bundled website was removed in 2.0; tell admins its extracted folder can go. */
+    private void noticeLegacyWebFolder() {
+        File legacyWeb = new File(getDataFolder(), "web");
+        if (legacyWeb.isDirectory()) {
+            getLogger().info("The folder " + legacyWeb.getPath() + " belonged to the 1.x web dashboard and is no "
+                + "longer used (the new dashboard is served from the jar). You can delete it.");
+        }
     }
 
     @Override
@@ -954,10 +975,8 @@ public class DynaShopPlugin extends JavaPlugin {
             shopItemPlaceholderListener.shutdown();
         }
         
-        // Arrêter le serveur web si actif
-        if (webServer != null) {
-            webServer.stop();
-        }
+        // Arrêter l'API REST si active
+        stopApiServer();
         
         // Arrêter Discord
         if (discordManager != null) {

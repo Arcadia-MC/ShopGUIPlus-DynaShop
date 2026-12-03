@@ -103,7 +103,7 @@ public class PriceHistory implements ConfigurationSerializable {
     //     addDataPoint(openPrice, closePrice, highPrice, lowPrice, 0, 0, 0, 0);
     // }
 
-    public void addDataPoint(PriceDataPoint dataPoint) {
+    public synchronized void addDataPoint(PriceDataPoint dataPoint) {
         dataPoints.add(dataPoint);
         
         // Limiter la taille de l'historique
@@ -115,14 +115,14 @@ public class PriceHistory implements ConfigurationSerializable {
         // DynaShopPlugin.getInstance().getStorageManager().savePriceHistory(this);
     }
 
-    public void setDataPoints(List<PriceDataPoint> newDataPoints) {
+    public synchronized void setDataPoints(List<PriceDataPoint> newDataPoints) {
         this.dataPoints.clear();
         if (newDataPoints != null) {
             this.dataPoints.addAll(newDataPoints);
         }
     }
 
-    public void updateDataPoint(int index, PriceDataPoint dataPoint) {
+    public synchronized void updateDataPoint(int index, PriceDataPoint dataPoint) {
         if (index >= 0 && index < dataPoints.size()) {
             dataPoints.set(index, dataPoint);
         } else {
@@ -130,11 +130,11 @@ public class PriceHistory implements ConfigurationSerializable {
         }
     }
     
-    public List<PriceDataPoint> getDataPoints() {
+    public synchronized List<PriceDataPoint> getDataPoints() {
         return new ArrayList<>(dataPoints);
     }
 
-    public PriceDataPoint getLastPoint() {
+    public synchronized PriceDataPoint getLastPoint() {
         if (dataPoints.isEmpty()) {
             // return null; // ou vous pouvez lancer une exception si vous préférez
             throw new IllegalStateException("No data points available in the price history.");
