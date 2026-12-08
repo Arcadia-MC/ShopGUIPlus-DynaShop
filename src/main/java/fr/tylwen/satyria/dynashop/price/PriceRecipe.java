@@ -214,7 +214,7 @@ public class PriceRecipe {
             // plugin.info(shopID + ":" + itemID + " - Processing ingredient: " + ingredient);
 
             if (ingredient == null || ingredient.getType() == Material.AIR) {
-                plugin.getLogger().warning("Ingrédient null ou vide : " + ingredient);
+                plugin.getLogger().warning("Null or empty ingredient: " + ingredient);
                 continue;
             }
             
@@ -710,6 +710,17 @@ public class PriceRecipe {
     //     }
     //     return totalStock;
     // }
+    /**
+     * Stock mode of a recipe ingredient. An ingredient whose dynamic pricing is disabled is a plain ShopGUI+ item
+     * with unlimited stock, so it never limits the recipe (reported as NONE).
+     */
+    private DynaShopType stockModeOf(String shopID, String itemID) {
+        if (plugin.getPricingControl().isDisabled(shopID, itemID)) {
+            return DynaShopType.NONE;
+        }
+        return plugin.getShopConfigManager().getTypeDynaShop(shopID, itemID);
+    }
+
     public int calculateStock(String shopID, String itemID, List<String> visitedItems) {
         List<ItemStack> ingredients = getIngredients(shopID, itemID);
         ingredients = consolidateIngredients(ingredients);
@@ -730,7 +741,7 @@ public class PriceRecipe {
             String ingredientShopID = foundItem.getShopID();
             
             // Vérifier le type de l'ingrédient
-            DynaShopType ingredientType = plugin.getShopConfigManager().getTypeDynaShop(ingredientShopID, ingredientID);
+            DynaShopType ingredientType = stockModeOf(ingredientShopID, ingredientID);
             
             // Ne calculer le stock que pour les items en mode STOCK ou STATIC_STOCK
             if (ingredientType != DynaShopType.STOCK && ingredientType != DynaShopType.STATIC_STOCK) {
@@ -808,7 +819,7 @@ public class PriceRecipe {
             String ingredientShopID = foundItem.getShopID();
             
             // Vérifier le type de l'ingrédient
-            DynaShopType ingredientType = plugin.getShopConfigManager().getTypeDynaShop(ingredientShopID, ingredientID);
+            DynaShopType ingredientType = stockModeOf(ingredientShopID, ingredientID);
             
             // Ne calculer le stock max que pour les items en mode STOCK ou STATIC_STOCK
             if (ingredientType != DynaShopType.STOCK && ingredientType != DynaShopType.STATIC_STOCK) {
@@ -1203,7 +1214,7 @@ public class PriceRecipe {
         // Vérifier que tous les caractères ont un ingrédient correspondant
         for (Character c : patternChars) {
             if (!ingredientsSection.contains(String.valueOf(c))) {
-                plugin.getLogger().warning("Caractère manquant dans les ingrédients: " + c);
+                plugin.getLogger().warning("Character missing from ingredients: " + c);
                 // Si vous voulez échouer rapidement, vous pouvez retourner une liste vide ici
             }
         }
@@ -1819,7 +1830,7 @@ public class PriceRecipe {
         String ingredientShopID = foundItem.getShopID();
 
         // Vérifier le type de l'ingrédient
-        DynaShopType ingredientType = plugin.getShopConfigManager().getTypeDynaShop(ingredientShopID, ingredientID);
+        DynaShopType ingredientType = stockModeOf(ingredientShopID, ingredientID);
         
         // Ne récupérer le stock que si l'item est en mode STOCK ou STATIC_STOCK
         if (ingredientType != DynaShopType.STOCK && ingredientType != DynaShopType.STATIC_STOCK) {
@@ -1855,7 +1866,7 @@ public class PriceRecipe {
         String ingredientShopID = foundItem.getShopID();
 
         // Vérifier le type de l'ingrédient
-        DynaShopType ingredientType = plugin.getShopConfigManager().getTypeDynaShop(ingredientShopID, ingredientID);
+        DynaShopType ingredientType = stockModeOf(ingredientShopID, ingredientID);
         
         // Ne récupérer le stock max que si l'item est en mode STOCK ou STATIC_STOCK
         if (ingredientType != DynaShopType.STOCK && ingredientType != DynaShopType.STATIC_STOCK) {
@@ -2119,10 +2130,10 @@ public class PriceRecipe {
         boolean useEnhancedCalculator = plugin.getConfig().getBoolean("recipe.use-minecraft-validation", true);
         
         if (useEnhancedCalculator) {
-            plugin.debug("Utilisation du calculateur amélioré avec validation Minecraft pour " + shopID + ":" + itemID);
+            plugin.debug("Using the enhanced calculator with Minecraft validation for " + shopID + ":" + itemID);
             return enhancedCalculator.calculateWithMinecraftValidation(shopID, itemID, visitedItems, lastResults);
         } else {
-            plugin.debug("Utilisation du calculateur traditionnel pour " + shopID + ":" + itemID);
+            plugin.debug("Using the traditional calculator for " + shopID + ":" + itemID);
             return calculateRecipeValues(shopID, itemID, visitedItems, lastResults);
         }
     }

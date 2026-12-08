@@ -128,7 +128,9 @@ public class PriceFormatter {
      * Obtient le prix selon le type spécifié.
      */
     public String getPriceByType(String shopID, String itemID, String priceType) {
-        boolean useRecipe = plugin.getShopConfigManager().getTypeDynaShop(shopID, itemID).orElse(DynaShopType.NONE) == DynaShopType.RECIPE;
+        // Items with dynamic pricing disabled never use recipe pricing: loadDynamicPrice returns their ShopGUI+ price
+        boolean useRecipe = plugin.getPricingControl().isEnabled(shopID, itemID)
+            && plugin.getShopConfigManager().getTypeDynaShop(shopID, itemID).orElse(DynaShopType.NONE) == DynaShopType.RECIPE;
         // boolean useRecipe = plugin.getShopConfigManager().resolveTypeDynaShop(shopID, itemID, priceType.equals("buy") || priceType.equals("buy_min") || priceType.equals("buy_max")) == DynaShopType.RECIPE;
         ItemStack itemStack = null;
         

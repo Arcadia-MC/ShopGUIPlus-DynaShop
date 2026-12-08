@@ -50,7 +50,7 @@ public enum RecipeType {
             case "SMITHING":
                 return SMITHING;
             default:
-                throw new IllegalArgumentException("Type de recette inconnu: " + upperCase);
+                throw new IllegalArgumentException("Unknown recipe type: " + upperCase);
         }
     }
 }

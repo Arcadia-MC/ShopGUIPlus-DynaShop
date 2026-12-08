@@ -132,6 +132,10 @@ public class BatchDatabaseUpdater {
     //     DynaShopPlugin.getInstance().invalidatePriceCache(shopID, itemID, null);
     // }
     public void queueUpdate(String shopID, String itemID, DynamicPrice price, boolean immediate) {
+        // Never persist prices for items whose dynamic pricing is disabled (they use the ShopGUI+ price)
+        if (DynaShopPlugin.getInstance().getPricingControl().isDisabled(shopID, itemID)) {
+            return;
+        }
         String key = shopID + ":" + itemID;
         pendingUpdates.put(key, price);
         
@@ -333,7 +337,7 @@ public class BatchDatabaseUpdater {
                     price.getStock()
                 );
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors de la mise à jour du prix pour " + shopID + ":" + itemID + ": " + e.getMessage());
+                plugin.getLogger().severe("Error while updating the price for " + shopID + ":" + itemID + ": " + e.getMessage());
                 // Remettre dans la file d'attente pour réessayer plus tard
                 pendingUpdates.put(shopID + ":" + itemID, price);
             }

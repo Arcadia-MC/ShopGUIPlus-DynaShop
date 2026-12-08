@@ -23,41 +23,67 @@ import java.lang.reflect.Type;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import com.google.gson.reflect.TypeToken;
 
 import fr.tylwen.satyria.dynashop.price.DynamicPrice;
 
+/** Stored dynamic prices ({@code data/prices.json}). */
 public class PriceDataManager {
+    private static final Logger LOGGER = Logger.getLogger("DynaShop");
     private final File file;
-    private Map<String, DynamicPrice> prices = new HashMap<>();
+    private final Map<String, DynamicPrice> prices = new ConcurrentHashMap<>();
 
     public PriceDataManager(File file) {
         this.file = file;
     }
 
+    /**
+     * Loads the prices. If the file is unreadable, a copy is kept ({@code .corrupt-<timestamp>}) and the last
+     * backup ({@code prices.json.bak}) is used instead, if there is one.
+     */
     public void load() {
+        Type type = new TypeToken<Map<String, DynamicPrice>>(){}.getType();
+        Map<String, DynamicPrice> loaded;
         try {
-            Type type = new TypeToken<Map<String, DynamicPrice>>(){}.getType();
-            prices = JsonStorage.loadFromFile(file, type, new HashMap<>());
-        } catch (Exception e) {
-            prices = new HashMap<>();
+            loaded = JsonStorage.loadFromFile(file, type, new HashMap<>());
+        } catch (IOException e) {
+            LOGGER.log(Level.SEVERE, "[DynaShop] " + e.getMessage());
+            loaded = loadBackup(type);
+        }
+        prices.clear();
+        loaded.forEach((k, v) -> {
+            if (k != null && v != null) prices.put(k, v);
+        });
+    }
+
+    private Map<String, DynamicPrice> loadBackup(Type type) {
+        File backup = new File(file.getPath() + ".bak");
+        try {
+            Map<String, DynamicPrice> data = JsonStorage.loadFromFile(backup, type, new HashMap<>());
+            if (!data.isEmpty()) LOGGER.warning("[DynaShop] Loaded prices from " + backup.getName());
+            return data;
+        } catch (IOException e) {
+            LOGGER.log(Level.SEVERE, "[DynaShop] " + e.getMessage());
+            return new HashMap<>();
         }
     }
 
+    /** Saves in the background. */
     public void save() {
-        // try {
-        //     JsonStorage.saveToFile(file, prices);
-        // } catch (Exception e) {
-        //     // log
-        // }
-        CompletableFuture.runAsync(() -> {
-            try {
-                JsonStorage.saveToFile(file, prices);
-            } catch (IOException e) {
-                // plugin.getLogger().severe("Erreur lors de la sauvegarde des prix : " + e.getMessage());
-            }
-        });
+        CompletableFuture.runAsync(this::saveNow);
+    }
+
+    /** Saves on the calling thread (used by the periodic save and at shutdown). */
+    public void saveNow() {
+        try {
+            JsonStorage.saveToFile(file, new HashMap<>(prices));
+        } catch (IOException | RuntimeException e) {
+            LOGGER.log(Level.SEVERE, "[DynaShop] Could not save " + file.getName(), e);
+        }
     }
 
     public DynamicPrice get(String key) {
@@ -65,7 +91,11 @@ public class PriceDataManager {
     }
 
     public void set(String key, DynamicPrice price) {
-        prices.put(key, price);
+        if (price == null) {
+            prices.remove(key);
+        } else {
+            prices.put(key, price);
+        }
     }
 
     public Map<String, DynamicPrice> getAll() {
@@ -74,6 +104,6 @@ public class PriceDataManager {
 
     public void remove(String key) {
         prices.remove(key);
-        save(); // Sauvegarde après suppression
+        save();
     }
 }

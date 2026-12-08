@@ -184,7 +184,7 @@ event.getChannel().sendMessage(plugin.getLangConfig().getDiscordMessage(
 
 ## 📚 Documentation
 
-Toutes les clés de traduction sont documentées dans le fichier `lang.yml` avec des valeurs par défaut sensées. Les valeurs par défaut sont en français pour correspondre au style du plugin.
+Toutes les clés de traduction sont documentées dans le fichier `lang.yml` avec des valeurs par défaut sensées. Depuis la 2.0.1, les valeurs par défaut de `lang.yml` sont en anglais ; la version française est fournie dans `lang_fr.yml` (supprimez `lang.yml` et renommez `lang_fr.yml` en `lang.yml`).
 
 ---
 

@@ -43,18 +43,18 @@ public class DynamicPricesTask implements Runnable {
         try {
             // Vérifier que ShopGUIPlus est bien initialisé et que les shops sont chargés
             if (ShopGuiPlusApi.getPlugin() == null || ShopGuiPlusApi.getPlugin().getShopManager() == null) {
-                plugin.getLogger().warning("ShopGUIPlus n'est pas encore complètement initialisé. La tâche DynamicPricesTask sera exécutée la prochaine fois.");
+                plugin.getLogger().warning("ShopGUIPlus is not fully initialized yet. DynamicPricesTask will run next time.");
                 return;
             }
             
             try {
                 // Vérifier explicitement si les shops sont chargés
                 if (ShopGuiPlusApi.getPlugin().getShopManager().getShops().isEmpty()) {
-                    plugin.getLogger().warning("Les shops de ShopGUIPlus ne sont pas encore chargés. La tâche DynamicPricesTask sera exécutée la prochaine fois.");
+                    plugin.getLogger().warning("ShopGUIPlus shops are not loaded yet. DynamicPricesTask will run next time.");
                     return;
                 }
             } catch (net.brcdev.shopgui.exception.shop.ShopsNotLoadedException e) {
-                plugin.getLogger().warning("Les shops de ShopGUIPlus ne sont pas encore chargés (exception). La tâche DynamicPricesTask sera exécutée la prochaine fois.");
+                plugin.getLogger().warning("ShopGUIPlus shops are not loaded yet (exception). DynamicPricesTask will run next time.");
                 return;
             }
 
@@ -77,11 +77,18 @@ public class DynamicPricesTask implements Runnable {
                 // int itemsSkippedDueToStock = 0;
                 
                 for (Map.Entry<ShopItem, DynamicPrice> entry : priceMap.entrySet()) {
+                    if (plugin.isShuttingDown()) {
+                        return null; // server stopping: the final save in onDisable takes over
+                    }
                     ShopItem item = entry.getKey();
                     DynamicPrice price = entry.getValue();
                     
                     String shopID = item.getShop().getId();
                     String itemID = item.getId();
+
+                    if (plugin.getPricingControl().isDisabled(shopID, itemID)) {
+                        continue;
+                    }
 
                     int stock = entry.getValue().getStock();
                     if (stock > 0) {
@@ -207,7 +214,7 @@ public class DynamicPricesTask implements Runnable {
             });
             // plugin.getLogger().warning("######### FIN DE LA TÂCHE DYNAMICPRICESTASK #########");
         } catch (Exception e) {
-            plugin.getLogger().severe("ERREUR CRITIQUE dans DynamicPricesTask: " + e.getMessage());
+            plugin.getLogger().severe("CRITICAL ERROR in DynamicPricesTask: " + e.getMessage());
             e.printStackTrace();
         }
     }

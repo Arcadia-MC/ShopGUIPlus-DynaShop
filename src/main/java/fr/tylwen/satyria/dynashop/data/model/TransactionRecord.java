@@ -169,9 +169,9 @@ public class TransactionRecord {
                 "player=" + (playerName != null ? playerName : playerUuid) +
                 ", shop='" + shopId + '\'' +
                 ", item='" + (itemName != null ? itemName : itemId) + '\'' +
-                ", " + (isBuy ? "achat" : "vente") +
-                ", quantité=" + quantity +
-                ", prix=" + (unitPrice > 0 ? unitPrice : "N/A") +
+                ", " + (isBuy ? "buy" : "sell") +
+                ", quantity=" + quantity +
+                ", price=" + (unitPrice > 0 ? unitPrice : "N/A") +
                 ", date=" + timestamp +
                 '}';
     }

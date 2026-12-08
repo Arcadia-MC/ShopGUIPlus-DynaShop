@@ -37,6 +37,7 @@ import fr.tylwen.satyria.dynashop.data.cache.LimitCacheEntry;
 import fr.tylwen.satyria.dynashop.data.param.DynaShopType;
 import fr.tylwen.satyria.dynashop.price.DynamicPrice;
 import fr.tylwen.satyria.dynashop.system.TransactionLimiter.LimitPeriod;
+import fr.tylwen.satyria.dynashop.utils.CurrencyFormat;
 // import fr.tylwen.satyria.dynashop.system.TransactionLimiter.TransactionLimit;
 import me.clip.placeholderapi.PlaceholderAPI;
 import net.brcdev.shopgui.shop.Shop;
@@ -126,8 +127,11 @@ public class ShopItemPlaceholderListener implements Listener {
     public ShopItemPlaceholderListener(DynaShopPlugin plugin) {
         this.plugin = plugin;
         // this.guiRefreshDefaultItems = plugin.getConfig().getLong("gui-refresh.default-items", 2000); // Augmenté à 2 secondes
-        this.guiRefreshDefaultItems = plugin.getConfig().getLong("gui-refresh.default-items", 1000);
-        this.guiRefreshCriticalItems = plugin.getConfig().getLong("gui-refresh.critical-items", 300);
+        // config.yml uses gui.refresh.*; the old gui-refresh.* spelling is still accepted
+        this.guiRefreshDefaultItems = plugin.getConfig().getLong("gui.refresh.default-items",
+            plugin.getConfig().getLong("gui-refresh.default-items", 1000));
+        this.guiRefreshCriticalItems = plugin.getConfig().getLong("gui.refresh.critical-items",
+            plugin.getConfig().getLong("gui-refresh.critical-items", 300));
         this.forceRefresh = plugin.isRealTimeMode();
         
         // Planifier un nettoyage périodique des maps
@@ -157,13 +161,13 @@ public class ShopItemPlaceholderListener implements Listener {
                     shopTitlePatterns.put(shop.getId(),
                         Pattern.compile(regexBuilder.toString(), Pattern.CASE_INSENSITIVE));
                 } catch (Exception e) {
-                    plugin.getLogger().warning("DynaShop: impossible de compiler le pattern pour le shop '" + shop.getId() + "': " + e.getMessage());
+                    plugin.getLogger().warning("DynaShop: could not compile the pattern for shop '" + shop.getId() + "': " + e.getMessage());
                 }
             }
             shopPatternsBuilt = true;
-            plugin.getLogger().info("DynaShop: " + shopTitlePatterns.size() + " patterns de titres de shops mis en cache.");
+            plugin.getLogger().info("DynaShop: " + shopTitlePatterns.size() + " shop title patterns cached.");
         } catch (Exception e) {
-            plugin.getLogger().warning("DynaShop: erreur lors de la construction des patterns de titres: " + e.getMessage());
+            plugin.getLogger().warning("DynaShop: error while building title patterns: " + e.getMessage());
         }
     }
 
@@ -320,8 +324,12 @@ public class ShopItemPlaceholderListener implements Listener {
                 // Vérifier si c'est un clic sur un bouton d'ajout/retrait de quantité
                 if (isQuantityButton(slot)) {
                     int centerSlot = ShopGuiPlusApi.getPlugin().getConfigMain().getConfig().getInt("amountSelectionGUI.itemSlot", 22);
+                    int inventorySize = event.getView().getTopInventory().getSize();
+                    if (centerSlot < 0 || centerSlot >= inventorySize) {
+                        centerSlot = Math.min(inventorySize - 1, 22);
+                    }
                     ItemStack centerItem = event.getView().getTopInventory().getItem(centerSlot);
-                    
+
                     Map<Integer, List<String>> originalLores = extractOriginalLores(event.getView(), player);
 
                     // Mettre à jour l'interface avec la nouvelle quantité
@@ -616,7 +624,15 @@ public class ShopItemPlaceholderListener implements Listener {
      */
     private String replaceDynaShopPlaceholders(String line, Map<String, String> prices) {
         // Remplacements basiques
-        line = line.replace("%dynashop_current_buyPrice%", prices.getOrDefault("buy", "N/A"))
+        line = line.replace("%dynashop_current_currency_prefix%", prices.getOrDefault("currency_prefix", ""))
+                .replace("%dynashop_current_currency_suffix%", prices.getOrDefault("currency_suffix", ""))
+                .replace("%dynashop_current_buyPrice_currency%", prices.getOrDefault("buy_currency", "N/A"))
+                .replace("%dynashop_current_sellPrice_currency%", prices.getOrDefault("sell_currency", "N/A"))
+                .replace("%dynashop_current_buyMinPrice_currency%", prices.getOrDefault("buy_min_currency", "N/A"))
+                .replace("%dynashop_current_buyMaxPrice_currency%", prices.getOrDefault("buy_max_currency", "N/A"))
+                .replace("%dynashop_current_sellMinPrice_currency%", prices.getOrDefault("sell_min_currency", "N/A"))
+                .replace("%dynashop_current_sellMaxPrice_currency%", prices.getOrDefault("sell_max_currency", "N/A"))
+                .replace("%dynashop_current_buyPrice%", prices.getOrDefault("buy", "N/A"))
                 .replace("%dynashop_current_sellPrice%", prices.getOrDefault("sell", "N/A"))
                 .replace("%dynashop_current_buyMinPrice%", prices.getOrDefault("buy_min", "N/A"))
                 .replace("%dynashop_current_buyMaxPrice%", prices.getOrDefault("buy_max", "N/A"))
@@ -639,7 +655,10 @@ public class ShopItemPlaceholderListener implements Listener {
                 .replace("%dynashop_current_buy_trend%", prices.getOrDefault("buy_trend", ""))
                 .replace("%dynashop_current_sell_trend%", prices.getOrDefault("sell_trend", ""))
                 .replace("%dynashop_current_buy_variation%", prices.getOrDefault("buy_variation", "N/A"))
-                .replace("%dynashop_current_sell_variation%", prices.getOrDefault("sell_variation", "N/A"));
+                .replace("%dynashop_current_sell_variation%", prices.getOrDefault("sell_variation", "N/A"))
+                .replace("%dynashop_current_dynamic_enabled%", prices.getOrDefault("dynamic_enabled", "true"))
+                .replace("%dynashop_current_dynamic_status%", prices.getOrDefault("dynamic_status", ""))
+                .replace("%dynashop_current_mode%", prices.getOrDefault("mode", "NONE"));
         
         // Remplacements conditionnels pour les statuts de limite
         if (line.contains("%dynashop_current_buy_limit_status%")) {
@@ -689,6 +708,14 @@ public class ShopItemPlaceholderListener implements Listener {
             if (line.contains("%dynashop_current_")) {
                 // Remplacer temporairement par "Chargement..."
                 String tempLine = line
+                    .replace("%dynashop_current_currency_prefix%", "")
+                    .replace("%dynashop_current_currency_suffix%", "")
+                    .replace("%dynashop_current_buyPrice_currency%", "Loading...")
+                    .replace("%dynashop_current_sellPrice_currency%", "Loading...")
+                    .replace("%dynashop_current_buyMinPrice_currency%", "...")
+                    .replace("%dynashop_current_buyMaxPrice_currency%", "...")
+                    .replace("%dynashop_current_sellMinPrice_currency%", "...")
+                    .replace("%dynashop_current_sellMaxPrice_currency%", "...")
                     .replace("%dynashop_current_buyPrice%", "Loading...")
                     .replace("%dynashop_current_sellPrice%", "Loading...")
                     .replace("%dynashop_current_buyMinPrice%", "...")
@@ -712,7 +739,10 @@ public class ShopItemPlaceholderListener implements Listener {
                     .replace("%dynashop_current_buy_trend%", "Loading...")
                     .replace("%dynashop_current_sell_trend%", "Loading...")
                     .replace("%dynashop_current_buy_variation%", "Loading...")
-                    .replace("%dynashop_current_sell_variation%", "Loading...");
+                    .replace("%dynashop_current_sell_variation%", "Loading...")
+                    .replace("%dynashop_current_dynamic_enabled%", "...")
+                    .replace("%dynashop_current_dynamic_status%", "...")
+                    .replace("%dynashop_current_mode%", "...");
                 processed.add(tempLine);
             } else {
                 processed.add(line);
@@ -1074,7 +1104,7 @@ public class ShopItemPlaceholderListener implements Listener {
         final int[] lastCenterQuantity = {info.getItemStack().getAmount()};
         
         // Déterminer l'intervalle de rafraîchissement
-        boolean isCriticalItem = plugin.getConfigMain().getStringList("critical-items").contains(info.getShopId() + ":" + info.getItemId());
+        boolean isCriticalItem = criticalItems().contains(info.getShopId() + ":" + info.getItemId());
         final long refreshInterval = isCriticalItem ? guiRefreshCriticalItems : guiRefreshDefaultItems;
 
         // Démarrer la tâche de rafraîchissement
@@ -1150,7 +1180,7 @@ public class ShopItemPlaceholderListener implements Listener {
         final String finalBaseShopId = baseShopId;
         
         // Forcer le rafraîchissement pour les items critiques
-        List<String> criticalItems = plugin.getConfigMain().getStringList("critical-items");
+        List<String> criticalItems = criticalItems();
         boolean isCriticalItem = criticalItems.contains(baseShopId + ":" + itemId);
         forceRefresh = forceRefresh || isCriticalItem;
         
@@ -1189,6 +1219,21 @@ public class ShopItemPlaceholderListener implements Listener {
         if (buyType == DynaShopType.NONE || buyType == DynaShopType.UNKNOWN) { buyType = generalType; }
         if (sellType == DynaShopType.NONE || sellType == DynaShopType.UNKNOWN) { sellType = generalType; }
 
+        // Dynamic pricing state (%dynashop_current_dynamic_enabled%, _dynamic_status%, _mode%)
+        boolean dynamicEnabled = plugin.getPricingControl().isEnabled(shopId, itemId);
+        boolean dynaConfigured = plugin.getShopConfigManager().isDynaShopConfigured(shopId, itemId);
+        prices.put("dynamic_enabled", String.valueOf(dynamicEnabled));
+        prices.put("dynamic_status", ChatColor.translateAlternateColorCodes('&', dynamicEnabled && dynaConfigured
+            ? plugin.getLangConfig().getPlaceholderDynamicPrice()
+            : plugin.getLangConfig().getPlaceholderFixedPrice()));
+        prices.put("mode", fr.tylwen.satyria.dynashop.api.ItemSnapshot.modeOf(plugin, shopId, itemId, dynamicEnabled, dynaConfigured));
+        if (!dynamicEnabled) {
+            // Plain ShopGUI+ item: no stock, recipe or link behaviour
+            generalType = DynaShopType.NONE;
+            buyType = DynaShopType.NONE;
+            sellType = DynaShopType.NONE;
+        }
+
         // Real price
         if (plugin.getShopConfigManager().getItemValue(shopId, itemId, "buyPrice", Double.class).orElse(-1.0) < 0) {
             prices.put("real_buy", "-1");
@@ -1223,8 +1268,15 @@ public class ShopItemPlaceholderListener implements Listener {
         // Remplir les prix de base
         if (price != null) {
             fillBasicPrices(prices, price, quantity);
-            fillPriceTrends(prices, price, shopId, itemId);
+            if (dynamicEnabled) {
+                fillPriceTrends(prices, price, shopId, itemId);
+            }
         }
+        // Lines with an empty trend/variation are hidden
+        prices.putIfAbsent("buy_trend", "");
+        prices.putIfAbsent("sell_trend", "");
+        prices.putIfAbsent("buy_variation", "");
+        prices.putIfAbsent("sell_variation", "");
         fillModifierInfo(prices, player, shopId, itemId);
 
         // Identifier les modes
@@ -1252,7 +1304,10 @@ public class ShopItemPlaceholderListener implements Listener {
                     linkedItemId = parts[1];
                     
                     // Vérifier le type de l'item lié
-                    DynaShopType linkedType = plugin.getShopConfigManager().getTypeDynaShop(linkedShopId, linkedItemId);
+                    // A disabled target has unlimited stock (plain ShopGUI+ item): no stock line.
+                    DynaShopType linkedType = plugin.getPricingControl().isDisabled(linkedShopId, linkedItemId)
+                        ? DynaShopType.NONE
+                        : plugin.getShopConfigManager().getTypeDynaShop(linkedShopId, linkedItemId);
                     linkedToStock = linkedType == DynaShopType.STOCK;
                     linkedToStaticStock = linkedType == DynaShopType.STATIC_STOCK;
                 }
@@ -1290,8 +1345,16 @@ public class ShopItemPlaceholderListener implements Listener {
         }
 
         // Récupérer les informations de limites si joueur non null
-        if (player != null) {
+        if (player != null && dynamicEnabled) {
             fillLimitInfo(prices, player, shopId, itemId);
+        } else {
+            // No DynaShop limits (no player context, or dynamic pricing disabled): unlimited, lines hidden
+            for (String side : new String[] { "buy", "sell" }) {
+                prices.put(side + "_limit", "∞");
+                prices.put(side + "_reset_time", "∞");
+                prices.put(side + "_limit_reached", "false");
+                prices.put(side + "_countdown", "∞");
+            }
         }
         
         // Formater les prix pour l'affichage
@@ -1770,18 +1833,20 @@ public class ShopItemPlaceholderListener implements Listener {
      */
     private void formatDisplayPrices(Map<String, String> prices, String shopId) {
     // private void formatDisplayPrices(Map<String, String> prices, DynamicPrice price, String shopId) {
-        String currencyPrefix = "";
-        String currencySuffix = " $";
-        
-        try {
-            currencyPrefix = ShopGuiPlusApi.getPlugin().getEconomyManager().getEconomyProvider(
-                ShopGuiPlusApi.getShop(shopId).getEconomyType()).getCurrencyPrefix();
-            currencySuffix = ShopGuiPlusApi.getPlugin().getEconomyManager().getEconomyProvider(
-                ShopGuiPlusApi.getShop(shopId).getEconomyType()).getCurrencySuffix();
-        } catch (Exception e) {
-            // Valeurs par défaut
+        // Currency of the shop's own economy (Vault, EXP, CoinsEngine, ...), as configured in ShopGUI+
+        String[] currency = CurrencyFormat.forShop(shopId);
+        String currencyPrefix = currency[0];
+        String currencySuffix = currency[1];
+
+        prices.put("currency_prefix", currencyPrefix);
+        prices.put("currency_suffix", currencySuffix);
+        for (String key : new String[] { "buy", "sell", "buy_min", "buy_max", "sell_min", "sell_max" }) {
+            String value = prices.get(key);
+            boolean unavailable = value == null || value.equals("N/A") || value.equals("-1")
+                || ((key.equals("buy") || key.equals("sell")) && value.equals("0.0"));
+            prices.put(key + "_currency", unavailable ? "N/A" : CurrencyFormat.wrap(value, currency));
         }
-        
+
         // // Format pour le prix d'achat avec min-max
         // if (!prices.get("buy").equals("N/A") && !prices.get("buy_min").equals("N/A") && !prices.get("buy_max").equals("N/A") &&
         //     (!prices.get("buy_min").equals(prices.get("buy")) || !prices.get("buy_max").equals(prices.get("buy")))) {
@@ -1987,6 +2052,12 @@ public class ShopItemPlaceholderListener implements Listener {
     /**
      * Méthode publique pour exposer l'ID du shop actuellement ouvert
      */
+    /** Items always refreshed in real time: cache.critical-items (legacy top-level critical-items accepted). */
+    private List<String> criticalItems() {
+        List<String> items = plugin.getConfigMain().getStringList("cache.critical-items");
+        return items.isEmpty() ? plugin.getConfigMain().getStringList("critical-items") : items;
+    }
+
     public String getCurrentShopId(Player player) {
         SimpleEntry<String, String> shopData = openShopMap.get(player.getUniqueId());
         return shopData == null ? null : shopData.getKey();
@@ -2057,6 +2128,11 @@ public class ShopItemPlaceholderListener implements Listener {
         
         // Vérification de sécurité pour le slot central
         int inventorySize = view.getTopInventory().getSize();
+
+        // Ignore buttons configured outside this GUI (e.g. ShopGUI+'s default sellAll slot 40
+        // in a 36-slot amount GUI); reading them would throw and leave every placeholder raw.
+        slotValues.keySet().removeIf(slot -> slot < 0 || slot >= inventorySize);
+
         if (centerSlot >= inventorySize) {
             centerSlot = Math.min(inventorySize - 1, 22);
         }

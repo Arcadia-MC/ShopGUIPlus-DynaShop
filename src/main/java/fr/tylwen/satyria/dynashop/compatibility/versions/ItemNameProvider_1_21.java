@@ -21,7 +21,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import de.tr7zw.changeme.nbtapi.utils.MinecraftVersion;
+import de.tr7zw.nbtapi.utils.MinecraftVersion;
 import fr.tylwen.satyria.dynashop.compatibility.ItemNameProvider;
 
 import java.lang.reflect.Method;
@@ -64,7 +64,7 @@ public class ItemNameProvider_1_21 implements ItemNameProvider {
                 
                 // Bukkit.getLogger().info("[DynaShopGUI+] Version 1.21 détectée: " + detectedVersion);
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[DynaShopGUI+] Échec du chargement du fournisseur 1.21: " + e.getMessage());
+                Bukkit.getLogger().warning("[DynaShopGUI+] Failed to load the 1.21 provider: " + e.getMessage());
                 // e.printStackTrace(); // Pour déboguer
             }
         }

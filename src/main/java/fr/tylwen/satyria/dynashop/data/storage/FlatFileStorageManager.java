@@ -78,8 +78,8 @@ public class FlatFileStorageManager implements StorageManager {
         this.priceManager = new PriceDataManager(new File(baseFolder, "prices.json"));
         this.stockManager = new StockDataManager(new File(baseFolder, "stocks.json"));
         // this.limitManager = new LimitTrackingManager(new File(baseFolder, "transactions"));
-        this.limitManager = new LimitTrackingManager(new File(baseFolder, "limit"));
-        this.historyManager = new PriceHistoryDataManager(new File(baseFolder, "history"));
+        this.limitManager = new LimitTrackingManager(baseFolder);
+        this.historyManager = new PriceHistoryDataManager(baseFolder, plugin.getLogger());
         this.metadataManager = new MetadataManager(new File(baseFolder, "metadata.json"));
     }
 
@@ -179,7 +179,7 @@ public class FlatFileStorageManager implements StorageManager {
         try {
             // Vérifier si un verrou existe déjà (arrêt anormal précédent)
             if (lockFile.exists()) {
-                plugin.getLogger().warning("Détection d'un arrêt anormal précédent. Récupération des données...");
+                plugin.getLogger().warning("Previous abnormal shutdown detected. Recovering data...");
                 // Vérifier l'intégrité des fichiers et tenter une récupération
                 tryRecoverDataFiles();
             }
@@ -187,56 +187,56 @@ public class FlatFileStorageManager implements StorageManager {
             // Créer un fichier de verrou
             boolean lockCreated = lockFile.createNewFile();
             if (!lockCreated) {
-                plugin.getLogger().warning("Impossible de créer le fichier de verrouillage. Un autre processus utilise peut-être le stockage.");
+                plugin.getLogger().warning("Could not create the lock file. Another process may be using the storage.");
             }
             
             // Créer une barrière de synchronisation
             CountDownLatch initLatch = new CountDownLatch(5); // 5 = nombre de managers à initialiser
             
             // Charger toutes les données (méthode synchrone pour garantir le chargement)
-            plugin.getLogger().info("Chargement des données de prix...");
+            plugin.getLogger().info("Loading price data...");
             try {
                 priceManager.load();
-                plugin.getLogger().info("Données de prix chargées: " + priceManager.getAll().size() + " éléments");
+                plugin.getLogger().info("Price data loaded: " + priceManager.getAll().size() + " entries");
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors du chargement des prix: " + e.getMessage());
+                plugin.getLogger().severe("Error while loading prices: " + e.getMessage());
             } finally {
                 initLatch.countDown();
             }
             
-            plugin.getLogger().info("Chargement des données de stock...");
+            plugin.getLogger().info("Loading stock data...");
             try {
                 stockManager.load();
-                plugin.getLogger().info("Données de stock chargées: " + stockManager.getAll().size() + " éléments");
+                plugin.getLogger().info("Stock data loaded: " + stockManager.getAll().size() + " entries");
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors du chargement des stocks: " + e.getMessage());
+                plugin.getLogger().severe("Error while loading stocks: " + e.getMessage());
             } finally {
                 initLatch.countDown();
             }
             
-            plugin.getLogger().info("Chargement des limites de transactions...");
+            plugin.getLogger().info("Loading transaction limits...");
             try {
                 limitManager.load();
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors du chargement des limites: " + e.getMessage());
+                plugin.getLogger().severe("Error while loading limits: " + e.getMessage());
             } finally {
                 initLatch.countDown();
             }
             
-            plugin.getLogger().info("Chargement de l'historique des prix...");
+            plugin.getLogger().info("Loading price history...");
             try {
                 historyManager.load();
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors du chargement de l'historique: " + e.getMessage());
+                plugin.getLogger().severe("Error while loading history: " + e.getMessage());
             } finally {
                 initLatch.countDown();
             }
             
-            plugin.getLogger().info("Chargement des métadonnées...");
+            plugin.getLogger().info("Loading metadata...");
             try {
                 metadataManager.load();
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors du chargement des métadonnées: " + e.getMessage());
+                plugin.getLogger().severe("Error while loading metadata: " + e.getMessage());
             } finally {
                 initLatch.countDown();
             }
@@ -244,7 +244,7 @@ public class FlatFileStorageManager implements StorageManager {
             // Attendre que tous les chargements soient terminés (avec un timeout plus court)
             boolean allLoaded = initLatch.await(15, TimeUnit.SECONDS);
             if (!allLoaded) {
-                plugin.getLogger().warning("Délai d'attente dépassé lors du chargement des données. Continuons avec les données partiellement chargées.");
+                plugin.getLogger().warning("Timed out while loading data. Continuing with partially loaded data.");
             }
             
             // Valider que les données sont cohérentes
@@ -256,23 +256,23 @@ public class FlatFileStorageManager implements StorageManager {
             // Planifier les sauvegardes périodiques
             scheduler.scheduleWithFixedDelay(this::saveAll, 2, 2, TimeUnit.MINUTES);
             
-            plugin.getLogger().info("Système de stockage FlatFile initialisé avec succès");
+            plugin.getLogger().info("FlatFile storage initialized");
         } catch (Exception e) {
-            plugin.getLogger().severe("Erreur lors de l'initialisation du stockage: " + e.getMessage());
+            plugin.getLogger().severe("Error while initializing storage: " + e.getMessage());
             e.printStackTrace();
             
             // En cas d'erreur, tenter de charger au moins les données critiques
             try {
                 if (priceManager.getAll().isEmpty()) {
-                    plugin.getLogger().warning("Tentative de récupération d'urgence des données de prix...");
+                    plugin.getLogger().warning("Attempting emergency recovery of price data...");
                     priceManager.load();
                 }
                 if (stockManager.getAll().isEmpty()) {
-                    plugin.getLogger().warning("Tentative de récupération d'urgence des données de stock...");
+                    plugin.getLogger().warning("Attempting emergency recovery of stock data...");
                     stockManager.load();
                 }
             } catch (Exception ex) {
-                plugin.getLogger().severe("Échec de la récupération d'urgence: " + ex.getMessage());
+                plugin.getLogger().severe("Emergency recovery failed: " + ex.getMessage());
             }
         } finally {
             // Supprimer le verrou de toute façon
@@ -298,17 +298,17 @@ public class FlatFileStorageManager implements StorageManager {
             if (pricesBackup.exists() && pricesBackup.length() > 0) {
                 File pricesFile = new File(baseFolder, "prices.json");
                 Files.copy(pricesBackup.toPath(), pricesFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                plugin.getLogger().info("Fichier de prix restauré depuis la sauvegarde");
+                plugin.getLogger().info("Price file restored from backup");
             }
             
             File stocksBackup = new File(baseFolder, "stocks.json.bak");
             if (stocksBackup.exists() && stocksBackup.length() > 0) {
                 File stocksFile = new File(baseFolder, "stocks.json");
                 Files.copy(stocksBackup.toPath(), stocksFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                plugin.getLogger().info("Fichier de stocks restauré depuis la sauvegarde");
+                plugin.getLogger().info("Stock file restored from backup");
             }
         } catch (IOException e) {
-            plugin.getLogger().warning("Erreur lors de la récupération des fichiers: " + e.getMessage());
+            plugin.getLogger().warning("Error while recovering files: " + e.getMessage());
         }
     }
 
@@ -320,11 +320,11 @@ public class FlatFileStorageManager implements StorageManager {
         Map<String, DynamicPrice> prices = priceManager.getAll();
         Map<String, Integer> stocks = stockManager.getAll();
         
-        plugin.getLogger().info("Vérification des données: " + prices.size() + " prix et " + stocks.size() + " stocks chargés");
+        plugin.getLogger().info("Data check: " + prices.size() + " prices and " + stocks.size() + " stocks loaded");
         
         // Si pas de prix mais des stocks, situation anormale
         if (prices.isEmpty() && !stocks.isEmpty()) {
-            plugin.getLogger().warning("Anomalie détectée: des stocks existent mais aucun prix n'est chargé!");
+            plugin.getLogger().warning("Anomaly detected: stocks exist but no prices are loaded!");
         }
         
         // Vérifier que le stock dans les prix correspond au stock stocké séparément
@@ -335,7 +335,7 @@ public class FlatFileStorageManager implements StorageManager {
             
             // Si un stock existe pour cet élément mais ne correspond pas à celui du prix
             if (stock != null && price.getStock() != stock) {
-                plugin.getLogger().warning("Incohérence détectée pour " + key + ": stock dans prix=" + price.getStock() + ", stock séparé=" + stock);
+                plugin.getLogger().warning("Inconsistency detected for " + key + ": stock in prices=" + price.getStock() + ", separate stock=" + stock);
                 // Mettre à jour le stock dans le prix pour la cohérence
                 price.setStock(stock);
             }
@@ -375,39 +375,33 @@ public class FlatFileStorageManager implements StorageManager {
      */
     @Override
     public void shutdown() {
-        plugin.getLogger().info("Arrêt du système de stockage FlatFile...");
+        plugin.getLogger().info("Shutting down FlatFile storage...");
         
         // Arrêter le planificateur
+        // Let a periodic save that is already running finish (never interrupt a writer: that would abort the file
+        // write). The final save below then waits for it and writes whatever changed since.
         if (scheduler != null && !scheduler.isShutdown()) {
             scheduler.shutdown();
             try {
-                if (!scheduler.awaitTermination(10, TimeUnit.SECONDS)) {
-                    scheduler.shutdownNow();
+                if (!scheduler.awaitTermination(60, TimeUnit.SECONDS)) {
+                    plugin.getLogger().warning("A background save is still running after 60 s; saving again now.");
                 }
             } catch (InterruptedException e) {
-                scheduler.shutdownNow();
                 Thread.currentThread().interrupt();
             }
         }
         
-        // Sauvegarder toutes les données
+        // Sauvegarder toutes les données (synchrone)
         saveAll();
-        
-        // Attendre un peu pour s'assurer que les écritures sont terminées
-        try {
-            Thread.sleep(500);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
         
         // Supprimer le fichier de verrouillage
         try {
             Files.deleteIfExists(new File(baseFolder, "storage.lock").toPath());
         } catch (IOException e) {
-            plugin.getLogger().warning("Impossible de supprimer le fichier de verrouillage: " + e.getMessage());
+            plugin.getLogger().warning("Could not delete the lock file: " + e.getMessage());
         }
         
-        plugin.getLogger().info("Système de stockage FlatFile arrêté avec succès");
+        plugin.getLogger().info("FlatFile storage shut down");
     }
     
     // private void saveAll() {
@@ -436,18 +430,17 @@ public class FlatFileStorageManager implements StorageManager {
                 Files.copy(stocksFile.toPath(), stocksBackup.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
             
-            // Sauvegarder les données
-            priceManager.save();
-            stockManager.save();
+            // Sauvegarder les données (synchrone : saveAll tourne déjà hors du thread principal ou à l'arrêt)
+            priceManager.saveNow();
+            stockManager.saveNow();
             limitManager.save();
             historyManager.save();
-            metadataManager.save();
             
             // Mettre à jour la date de dernière sauvegarde
             metadataManager.set("lastSave", System.currentTimeMillis());
-            metadataManager.save();
-        } catch (IOException e) {
-            plugin.getLogger().severe("Erreur lors de la sauvegarde des données: " + e.getMessage());
+            metadataManager.saveNow();
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "Error while saving data", e);
         }
     }
     
@@ -650,10 +643,10 @@ public class FlatFileStorageManager implements StorageManager {
                 scheduledSave = true;
                 Bukkit.getScheduler().runTaskLaterAsynchronously(plugin, () -> {
                     synchronized (this) {
-                        priceManager.save();
-                        stockManager.save();
                         scheduledSave = false;
                     }
+                    priceManager.saveNow();
+                    stockManager.saveNow();
                 }, 20L); // Sauvegarde après 1 seconde
             }
         }
@@ -842,7 +835,7 @@ public class FlatFileStorageManager implements StorageManager {
                     }
                 }
             } catch (Exception e) {
-                plugin.getLogger().warning("Erreur lors de la conversion de la clé " + entry.getKey() + " en ShopItem: " + e.getMessage());
+                plugin.getLogger().warning("Error while converting key " + entry.getKey() + " to ShopItem: " + e.getMessage());
             }
         }
         
@@ -883,7 +876,7 @@ public class FlatFileStorageManager implements StorageManager {
             limitManager.save();
             // plugin.getLogger().fine("Batch de " + transactions.size() + " transactions sauvegardé avec succès");
         } catch (Exception e) {
-            plugin.getLogger().severe("Erreur lors de la sauvegarde des transactions: " + e.getMessage());
+            plugin.getLogger().severe("Error while saving transactions: " + e.getMessage());
             e.printStackTrace();
         }
     }
@@ -928,7 +921,9 @@ public class FlatFileStorageManager implements StorageManager {
     
     @Override
     public PriceHistory getPriceHistory(String shopId, String itemId) {
-        return historyManager.getPriceHistory(shopId, itemId);
+        // Read access: never create (and later store) an empty history for an unknown item.
+        PriceHistory history = historyManager.findPriceHistory(shopId, itemId);
+        return history != null ? history : new PriceHistory(shopId, itemId);
     }
     
     // @Override
@@ -946,7 +941,7 @@ public class FlatFileStorageManager implements StorageManager {
         List<PriceDataPoint> aggregatedPoints = new ArrayList<>();
         
         // Récupérer l'historique complet
-        PriceHistory history = historyManager.getPriceHistory(shopId, itemId);
+        PriceHistory history = historyManager.findPriceHistory(shopId, itemId);
         if (history == null || history.getDataPoints().isEmpty()) {
             return aggregatedPoints;
         }
@@ -1047,13 +1042,20 @@ public class FlatFileStorageManager implements StorageManager {
 
     @Override
     public void savePriceDataPoint(String shopId, String itemId, PriceDataPoint dataPoint, int intervalMinutes) {
-        PriceHistory history = historyManager.getPriceHistory(shopId, itemId);
+        PriceHistory lockTarget = historyManager.getPriceHistory(shopId, itemId);
+        synchronized (lockTarget) { // read-modify-write of the last point must be atomic per item
+            savePriceDataPointLocked(lockTarget, dataPoint, intervalMinutes);
+        }
+    }
+
+    private void savePriceDataPointLocked(PriceHistory history, PriceDataPoint dataPoint, int intervalMinutes) {
+        // history is locked by the caller
         List<PriceDataPoint> dataPoints = history.getDataPoints();
         
         // Si aucun point n'existe, simplement ajouter le nouveau
         if (dataPoints.isEmpty()) {
             history.addDataPoint(dataPoint);
-            historyManager.savePriceHistory(history);
+            historyManager.markDirty();
             return;
         }
         
@@ -1096,7 +1098,7 @@ public class FlatFileStorageManager implements StorageManager {
         }
         
         // Sauvegarder l'historique mis à jour
-        historyManager.savePriceHistory(history);
+        historyManager.markDirty();
     }
     
     @Override
@@ -1148,7 +1150,7 @@ public class FlatFileStorageManager implements StorageManager {
             try {
                 return operation.execute();
             } catch (Exception e) {
-                plugin.getLogger().severe("Erreur lors de l'exécution d'une opération asynchrone: " + e.getMessage());
+                plugin.getLogger().severe("Error while running an async operation: " + e.getMessage());
                 throw new RuntimeException(e);
             }
         });
@@ -1181,7 +1183,7 @@ public class FlatFileStorageManager implements StorageManager {
      */
     private static class MetadataManager {
         private final File file;
-        private Map<String, String> metadata = new HashMap<>();
+        private final Map<String, String> metadata = new ConcurrentHashMap<>();
         
         public MetadataManager(File file) {
             this.file = file;
@@ -1192,23 +1194,31 @@ public class FlatFileStorageManager implements StorageManager {
         }
 
         public void load() {
+            Map<String, String> loaded;
             try {
-                metadata = JsonStorage.loadFromFile(file, 
+                loaded = JsonStorage.loadFromFile(file, 
                     new com.google.gson.reflect.TypeToken<Map<String, String>>(){}.getType(), 
                     new HashMap<>());
-            } catch (Exception e) {
-                metadata = new HashMap<>();
+            } catch (IOException e) {
+                DynaShopPlugin.getInstance().getLogger().severe(e.getMessage());
+                loaded = new HashMap<>();
             }
+            metadata.clear();
+            loaded.forEach((k, v) -> {
+                if (k != null && v != null) metadata.put(k, v);
+            });
         }
         
         public void save() {
-            CompletableFuture.runAsync(() -> {
-                try {
-                    JsonStorage.saveToFile(file, metadata);
-                } catch (Exception e) {
-                    // Gérer l'erreur
-                }
-            });
+            CompletableFuture.runAsync(this::saveNow);
+        }
+
+        public void saveNow() {
+            try {
+                JsonStorage.saveToFile(file, new java.util.TreeMap<>(metadata));
+            } catch (IOException | RuntimeException e) {
+                DynaShopPlugin.getInstance().getLogger().severe("Could not save " + file.getName() + ": " + e.getMessage());
+            }
         }
         
         public String getValue(String key) {
@@ -1216,158 +1226,213 @@ public class FlatFileStorageManager implements StorageManager {
         }
         
         public void setValue(String key, String value) {
-            metadata.put(key, value);
+            if (value == null) {
+                metadata.remove(key);
+            } else {
+                metadata.put(key, value);
+            }
         }
     }
     
     /**
      * Classe pour gérer les limites d'achat/vente des joueurs
      */
+    /**
+     * Per-player transaction-limit counters, stored in a single file: {@code data/limits.json}.
+     * Older versions wrote one file per player ({@code data/limit/player/<uuid>.json}); those are imported
+     * automatically on first load and the legacy folder is removed once the new file is written.
+     */
     private static class LimitTrackingManager {
-        private final File baseFolder;
-        private final Map<UUID, PlayerLimits> playerLimits = new HashMap<>();
+        private static final String FILE_NAME = "limits.json";
+        private final File dataFolder;
+        private final File file;
+        private final Map<UUID, PlayerLimits> playerLimits = new ConcurrentHashMap<>();
         private final String timeReference; // "first" ou "last"
+        private final java.util.concurrent.atomic.AtomicBoolean dirty = new java.util.concurrent.atomic.AtomicBoolean(false);
+        /** Guards every PlayerLimits (plain HashMaps inside) and the snapshot taken by save(). */
+        private final Object dataLock = new Object();
+        /** Serializes file writes (a second save waits, then writes the newest data). */
+        private final Object writeLock = new Object();
         
-        public LimitTrackingManager(File baseFolder) {
-            if (!baseFolder.exists()) {
-                baseFolder.mkdirs();
+        public LimitTrackingManager(File dataFolder) {
+            if (!dataFolder.exists()) {
+                dataFolder.mkdirs();
             }
-            // Créer le sous-dossier "player" pour les données des joueurs
-            File playerLimitFolder = new File(baseFolder, "player");
-            if (!playerLimitFolder.exists()) {
-                playerLimitFolder.mkdirs();
-            }
-            this.baseFolder = playerLimitFolder;
-            
-            // Lire la configuration
+            this.dataFolder = dataFolder;
+            this.file = new File(dataFolder, FILE_NAME);
             this.timeReference = DynaShopPlugin.getInstance().getConfig().getString("limit.time-reference", "first");
         }
         
         public void load() {
-            playerLimits.clear();
-
-            File[] playerFiles = baseFolder.listFiles((dir, name) -> name.endsWith(".json"));
-            if (playerFiles == null) return;
-            
-            for (File file : playerFiles) {
+            synchronized (dataLock) {
+                playerLimits.clear();
+                java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<Map<String, PlayerLimits>>(){}.getType();
                 try {
-                    String fileName = file.getName();
-                    UUID playerId = UUID.fromString(fileName.substring(0, fileName.length() - 5));
-                    
-                    PlayerLimits limits = JsonStorage.loadFromFile(file,
-                        new com.google.gson.reflect.TypeToken<PlayerLimits>(){}.getType(),
-                        // PlayerLimits.class,
-                        new PlayerLimits());
-                    
-                    if (limits != null) {
-                        playerLimits.put(playerId, limits);
-                    }
-                } catch (Exception e) {
-                    // Gérer l'erreur
-                }
-            }
-        }
-        
-        // public void save() {
-        //     for (Map.Entry<UUID, PlayerLimits> entry : playerLimits.entrySet()) {
-        //         UUID playerId = entry.getKey();
-        //         PlayerLimits limits = entry.getValue();
-                
-        //         try {
-        //             File playerFile = new File(baseFolder, playerId.toString() + ".json");
-        //             JsonStorage.saveToFile(playerFile, limits);
-        //         } catch (Exception e) {
-        //             // Gérer l'erreur
-        //         }
-        //     }
-        // }
-
-        /**
-         * Sauvegarde les données de limites pour tous les joueurs
-         */
-        public void save() {
-            // Sauvegarder les limites de tous les joueurs qui ont été modifiées
-            for (Map.Entry<UUID, PlayerLimits> entry : playerLimits.entrySet()) {
-                try {
-                    UUID playerId = entry.getKey();
-                    PlayerLimits limits = entry.getValue();
-                    
-                    // Ne sauvegarder que s'il y a des données
-                    if (!limits.isEmpty()) {
-                        File playerFile = new File(baseFolder, playerId.toString() + ".json");
-                        JsonStorage.saveToFile(playerFile, limits);
+                    Map<String, PlayerLimits> stored = JsonStorage.loadFromFile(file, type, new HashMap<>());
+                    for (Map.Entry<String, PlayerLimits> e : stored.entrySet()) {
+                        try {
+                            if (e.getValue() != null) playerLimits.put(UUID.fromString(e.getKey()), e.getValue());
+                        } catch (IllegalArgumentException ignored) {
+                            // invalid UUID key
+                        }
                     }
                 } catch (IOException e) {
-                    // Logguer l'erreur mais continuer pour les autres joueurs
-                    DynaShopPlugin.getInstance().severe("Erreur lors de la sauvegarde des limites pour le joueur " + entry.getKey() + ": " + e.getMessage());
+                    // JsonStorage kept a copy of the unreadable file (limits.json.corrupt-<time>).
+                    DynaShopPlugin.getInstance().severe("Could not read " + FILE_NAME + ", transaction limits start empty: " + e.getMessage());
+                }
+                dirty.set(false);
+            }
+            migrateLegacyFolder();
+        }
+
+        private void migrateLegacyFolder() {
+            File legacyRoot = new File(dataFolder, "limit");
+            File legacy = new File(legacyRoot, "player");
+            if (!legacyRoot.isDirectory()) {
+                return;
+            }
+            File[] playerFiles = legacy.isDirectory() ? legacy.listFiles((dir, name) -> name.endsWith(".json")) : null;
+            if (playerFiles == null) {
+                DynaShopPlugin.getInstance().getLogger().warning("Legacy limits folder " + legacyRoot.getPath()
+                    + " has no readable 'player' folder; it was left untouched.");
+                return;
+            }
+            int imported = 0;
+            int failed = 0;
+            synchronized (dataLock) {
+                for (File f : playerFiles) {
+                    try {
+                        UUID playerId = UUID.fromString(f.getName().substring(0, f.getName().length() - 5));
+                        if (playerLimits.containsKey(playerId)) continue;
+                        PlayerLimits limits = JsonStorage.loadFromFile(f,
+                            new com.google.gson.reflect.TypeToken<PlayerLimits>(){}.getType(), new PlayerLimits());
+                        if (limits != null && !limits.isEmpty()) {
+                            playerLimits.put(playerId, limits);
+                            imported++;
+                        }
+                    } catch (Exception e) {
+                        failed++;
+                        DynaShopPlugin.getInstance().getLogger().warning("Could not read legacy limits file " + f.getPath() + ": " + e.getMessage());
+                    }
+                }
+                dirty.set(true);
+            }
+            boolean saved = save();
+            if (failed > 0) {
+                DynaShopPlugin.getInstance().getLogger().warning(failed + " legacy limits file(s) could not be read. The legacy folder was kept at "
+                    + legacyRoot.getPath() + "; fix or delete those files, then restart to finish the migration.");
+                return;
+            }
+            if (saved && file.exists()) {
+                try (var walk = java.nio.file.Files.walk(legacyRoot.toPath())) {
+                    for (java.nio.file.Path p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                        java.nio.file.Files.deleteIfExists(p);
+                    }
+                } catch (IOException e) {
+                    DynaShopPlugin.getInstance().getLogger().warning("Could not remove legacy folder " + legacyRoot.getPath() + ": " + e.getMessage());
+                }
+                DynaShopPlugin.getInstance().getLogger().info("Migrated transaction limits of " + imported + " player(s) to data/" + FILE_NAME);
+            }
+        }
+
+        /**
+         * Writes all players' limits to the single limits file, only if something changed.
+         */
+        /**
+         * Writes all players' limits to the single limits file, only if something changed. The data is serialized
+         * under the data lock (consistent snapshot), then written outside it so trades are not blocked by disk I/O.
+         *
+         * @return true if the file is up to date afterwards
+         */
+        public boolean save() {
+            synchronized (writeLock) {
+                String json;
+                synchronized (dataLock) {
+                    if (!dirty.getAndSet(false)) return true;
+                    Map<String, PlayerLimits> out = new java.util.TreeMap<>();
+                    for (Map.Entry<UUID, PlayerLimits> entry : playerLimits.entrySet()) {
+                        if (!entry.getValue().isEmpty()) {
+                            out.put(entry.getKey().toString(), entry.getValue());
+                        }
+                    }
+                    try {
+                        json = JsonStorage.toJson(out);
+                    } catch (RuntimeException e) {
+                        dirty.set(true);
+                        DynaShopPlugin.getInstance().severe("Could not serialize " + FILE_NAME + ": " + e);
+                        return false;
+                    }
+                }
+                try {
+                    JsonStorage.writeAtomically(file, json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    return true;
+                } catch (IOException | RuntimeException e) {
+                    dirty.set(true);
+                    DynaShopPlugin.getInstance().severe("Could not save " + FILE_NAME + ": " + e.getMessage());
+                    return false;
                 }
             }
         }
         
         public void addTransaction(UUID playerId, String shopId, String itemId, boolean isBuy, int amount, LocalDateTime timestamp) {
-            PlayerLimits limits = playerLimits.computeIfAbsent(playerId, k -> new PlayerLimits());
-            limits.updateLimit(shopId, itemId, isBuy, amount, timestamp);
+            synchronized (dataLock) {
+                PlayerLimits limits = playerLimits.computeIfAbsent(playerId, k -> new PlayerLimits());
+                limits.updateLimit(shopId, itemId, isBuy, amount, timestamp);
+                dirty.set(true);
+            }
         }
         
         public int getUsedAmount(UUID playerId, String shopId, String itemId, boolean isBuy, LocalDateTime since) {
-            PlayerLimits limits = playerLimits.get(playerId);
-            if (limits == null) return 0;
-            
-            return limits.getUsedAmount(shopId, itemId, isBuy, since);
+            synchronized (dataLock) {
+                PlayerLimits limits = playerLimits.get(playerId);
+                if (limits == null) return 0;
+                return limits.getUsedAmount(shopId, itemId, isBuy, since);
+            }
         }
         
         public Optional<LocalDateTime> getLastTransactionTime(UUID playerId, String shopId, String itemId, boolean isBuy) {
-            PlayerLimits limits = playerLimits.get(playerId);
-            if (limits == null) return Optional.empty();
-            
-            return limits.getLastActivityTime(shopId, itemId, isBuy, timeReference);
+            synchronized (dataLock) {
+                PlayerLimits limits = playerLimits.get(playerId);
+                if (limits == null) return Optional.empty();
+                return limits.getLastActivityTime(shopId, itemId, isBuy, timeReference);
+            }
         }
         
         public boolean resetLimits(UUID playerId, String shopId, String itemId) {
-            PlayerLimits limits = playerLimits.get(playerId);
-            if (limits == null) return false;
-            
-            return limits.resetLimits(shopId, itemId);
+            synchronized (dataLock) {
+                PlayerLimits limits = playerLimits.get(playerId);
+                if (limits == null) return false;
+                boolean reset = limits.resetLimits(shopId, itemId);
+                if (reset) dirty.set(true);
+                return reset;
+            }
         }
-        
+
         public boolean resetAllLimits(UUID playerId) {
-            playerLimits.remove(playerId);
-            File playerFile = new File(baseFolder, playerId.toString() + ".json");
-            try {
-                java.nio.file.Files.delete(playerFile.toPath());
+            synchronized (dataLock) {
+                boolean removed = playerLimits.remove(playerId) != null;
+                if (removed) dirty.set(true);
                 return true;
-            } catch (java.nio.file.NoSuchFileException e) {
-                // File does not exist, consider as success
-                return true;
-            } catch (Exception e) {
-                // Log or handle the error as needed
-                return false;
             }
         }
         
         public boolean resetAllLimits() {
-            playerLimits.clear();
-            File[] playerFiles = baseFolder.listFiles((dir, name) -> name.endsWith(".json"));
-            if (playerFiles == null) return false;
-            
-            boolean success = true;
-            for (File file : playerFiles) {
-                try {
-                    java.nio.file.Files.delete(file.toPath());
-                } catch (Exception e) {
-                    success = false;
-                }
+            synchronized (dataLock) {
+                playerLimits.clear();
+                dirty.set(true);
+                return true;
             }
-            return success;
         }
-        
+
         public void cleanupExpiredLimits(LocalDateTime cutoffDate) {
-            for (PlayerLimits limits : playerLimits.values()) {
-                limits.removeExpiredLimits(cutoffDate);
+            synchronized (dataLock) {
+                for (PlayerLimits limits : playerLimits.values()) {
+                    limits.removeExpiredLimits(cutoffDate);
+                }
+                // Supprimer les joueurs sans limites
+                playerLimits.entrySet().removeIf(entry -> entry.getValue().isEmpty());
+                dirty.set(true);
             }
-            
-            // Supprimer les joueurs sans limites
-            playerLimits.entrySet().removeIf(entry -> entry.getValue().isEmpty());
         }
         
         public Map<String, Object> getStatistics() {
@@ -1376,9 +1441,11 @@ public class FlatFileStorageManager implements StorageManager {
             int totalBuyLimits = 0;
             int totalSellLimits = 0;
             
-            for (PlayerLimits limits : playerLimits.values()) {
-                totalBuyLimits += limits.getBuyLimitsCount();
-                totalSellLimits += limits.getSellLimitsCount();
+            synchronized (dataLock) {
+                for (PlayerLimits limits : playerLimits.values()) {
+                    totalBuyLimits += limits.getBuyLimitsCount();
+                    totalSellLimits += limits.getSellLimitsCount();
+                }
             }
             
             stats.put("total_records", totalBuyLimits + totalSellLimits);

@@ -182,6 +182,21 @@ public class LangConfig {
     public String getPlaceholderNoLimit() {
         return this.placeholderNoLimit;
     }
+
+    /** Shown by the dynamic_status placeholders when DynaShop prices the item. */
+    public String getPlaceholderDynamicPrice() {
+        return config.getString("prices.placeholder.dynamic", "&aDynamic price");
+    }
+
+    /** Shown by the dynamic_status placeholders for plain ShopGUI+ / disabled items. */
+    public String getPlaceholderFixedPrice() {
+        return config.getString("prices.placeholder.fixed", "&7Fixed price");
+    }
+
+    /** Shown by stock placeholders when DynaShop does not limit the item's stock. */
+    public String getPlaceholderUnlimitedStock() {
+        return config.getString("stock.placeholder.unlimited", "∞");
+    }
     public String getPlaceholderLimitBuyReached() {
         return this.placeholderLimitBuyReached;
     }

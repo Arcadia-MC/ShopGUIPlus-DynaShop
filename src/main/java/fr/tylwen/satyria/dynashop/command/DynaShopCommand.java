@@ -38,10 +38,7 @@ public class DynaShopCommand implements CommandExecutor {
         registerSubCommand(new ReloadSubCommand(plugin));
         registerSubCommand(new InflationSubCommand(plugin));
         registerSubCommand(new LimitSubCommand(plugin));
-        // Ajouter d'autres sous-commandes ici
-        // if (plugin.getConfig().getBoolean("web-dashboard.enabled", true)) {
-        //     registerSubCommand(new WebChartSubCommand(plugin));
-        // }
+        registerSubCommand(new PricingSubCommand(plugin));
     }
     
     private void registerSubCommand(SubCommand subCommand) {
@@ -52,7 +49,7 @@ public class DynaShopCommand implements CommandExecutor {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
             sender.sendMessage("§eDynaShop Plugin - Version " + plugin.getDescription().getVersion());
-            sender.sendMessage("§eUtilisez /dynashop help pour la liste des commandes.");
+            sender.sendMessage("§eUse /dynashop help for the list of commands.");
             return true;
         }
         
@@ -64,13 +61,23 @@ public class DynaShopCommand implements CommandExecutor {
         }
 
         if (args.length >= 1 && subCommandName.equals("purgehistory")) {
-            int days = args.length >= 2 ? Integer.parseInt(args[1]) : 30;
-            sender.sendMessage("§aSuppression des données d'historique plus anciennes que " + days + " jours...");
+            if (!sender.hasPermission("dynashop.admin.history")) {
+                sender.sendMessage("§cYou don't have permission to use this command.");
+                return true;
+            }
+            int days;
+            try {
+                days = args.length >= 2 ? Integer.parseInt(args[1]) : 30;
+            } catch (NumberFormatException e) {
+                sender.sendMessage("§cUsage: /dynashop purgehistory [days]");
+                return true;
+            }
+            sender.sendMessage("§aDeleting history data older than " + days + " days...");
             
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
                 plugin.getStorageManager().purgeOldPriceHistory(days);
                 Bukkit.getScheduler().runTask(plugin, () -> 
-                    sender.sendMessage("§aNettoyage terminé!")
+                    sender.sendMessage("§aCleanup complete!")
                 );
             });
             return true;
@@ -79,13 +86,13 @@ public class DynaShopCommand implements CommandExecutor {
         SubCommand subCommand = subCommands.get(subCommandName);
         
         if (subCommand == null) {
-            sender.sendMessage("§cCommande inconnue. Utilisez /dynashop help pour la liste des commandes.");
+            sender.sendMessage("§cUnknown command. Use /dynashop help for the list of commands.");
             return true;
         }
         
         // Vérifier la permission
         if (!subCommand.getPermission().isEmpty() && !sender.hasPermission(subCommand.getPermission())) {
-            sender.sendMessage("§cVous n'avez pas la permission d'utiliser cette commande.");
+            sender.sendMessage("§cYou don't have permission to use this command.");
             return true;
         }
         

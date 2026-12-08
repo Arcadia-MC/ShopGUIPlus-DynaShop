@@ -21,8 +21,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import de.tr7zw.changeme.nbtapi.utils.MinecraftVersion;
-// import de.tr7zw.changeme.nbtapi.utils.VersionChecker;
+import de.tr7zw.nbtapi.utils.MinecraftVersion;
+// import de.tr7zw.nbtapi.utils.VersionChecker;
 import fr.tylwen.satyria.dynashop.DynaShopPlugin;
 import fr.tylwen.satyria.dynashop.compatibility.versions.*;
 // import net.minecraft.server.MinecraftServer;
@@ -100,16 +100,24 @@ public class ItemNameManager {
                     provider = new ItemNameProvider_1_16();
                 }
             } catch (Exception e) {
-                logger.warning("[DynaShopGUI+] Erreur lors de la détection du fournisseur de noms d'items: " + e.getMessage());
+                logger.warning("[DynaShopGUI+] Error while detecting the item name provider: " + e.getMessage());
             }
         }
 
         // Si aucun fournisseur n'est trouvé, utiliser une solution par défaut
-        if (provider == null) {
+        // Paper 1.20.5+ and Minecraft 26.x: no versioned CraftBukkit package
+        if (provider == null || !provider.isCompatible()) {
+            ItemNameProvider modern = new ItemNameProvider_Modern();
+            if (modern.isCompatible()) {
+                provider = modern;
+            }
+        }
+
+        if (provider == null || !provider.isCompatible()) {
             provider = new ItemNameProviderFallback();
-            logger.warning("[DynaShopGUI+] Aucun fournisseur de noms d'items compatible trouvé. Utilisation du fallback.");
+            logger.warning("[DynaShopGUI+] No compatible item name provider found. Using the fallback.");
         } else {
-            logger.info("[DynaShopGUI+] Utilisation du fournisseur: " + provider.getClass().getSimpleName());
+            logger.info("[DynaShopGUI+] Using provider: " + provider.getClass().getSimpleName());
         }
     }
 
@@ -117,14 +125,14 @@ public class ItemNameManager {
      * Récupère le nom localisé d'un item selon la version du serveur
      */
     public static String getLocalizedName(ItemStack item, Player player) {
-        if (item == null) return "Item inconnu";
+        if (item == null) return "Unknown item";
         
         try {
             String name = provider.getLocalizedName(item, player);
-            DynaShopPlugin.getInstance().info("Nom localisé récupéré: " + name);
+            DynaShopPlugin.getInstance().info("Localized name retrieved: " + name);
             return name != null ? name : formatMaterialName(item.getType().name());
         } catch (Exception e) {
-            logger.warning("[DynaShopGUI+] Erreur lors de la récupération du nom localisé: " + e.getMessage());
+            logger.warning("[DynaShopGUI+] Error while getting the localized name: " + e.getMessage());
             return formatMaterialName(item.getType().name());
         }
     }

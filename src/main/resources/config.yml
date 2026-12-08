@@ -11,105 +11,154 @@ database:
     username: "root"
     password: ""
 
-web-dashboard:
-  enabled: false  # Enable or disable the web interface
-  port: 7070      # Port for the web interface
+# ---------------------------------------------------------------------------
+# REST API - the only way external tools (websites, dashboards, bots) talk to
+# DynaShop. JSON over HTTP, versioned under /api/v1. Full reference: docs/API.md
+# The same port also serves the built-in web dashboard (see api.dashboard).
+# ---------------------------------------------------------------------------
+api:
+  enabled: false
+  bind-address: "0.0.0.0"   # "127.0.0.1" to only accept local connections (e.g. behind a reverse proxy)
+  port: 7070
+  threads: 4                # HTTP worker threads
+  cache-seconds: 5          # GET responses are cached this long (0 = always recompute)
+  auth:
+    enabled: true           # strongly recommended; every endpoint except /api/v1/health needs a token
+    # Read token, sent as "Authorization: Bearer <token>" or "X-API-Key: <token>".
+    # Leave empty to have one generated in plugins/ShopGUIPlus-DynaShop/api-token.txt
+    token: ""
+    # Admin token for write endpoints (PUT/DELETE /api/v1/pricing/...). Empty = write endpoints disabled.
+    admin-token: ""
+    # true = anyone can READ (GET) without a token: use it for a public market page.
+    # Writes still need the admin token.
+    public-read: false
+  dashboard:
+    # Serve the built-in web dashboard at http://<server-ip>:<port>/ (needs api.enabled: true).
+    # It reads everything through this API. Without public-read, visitors are asked for the token once.
+    enabled: true
+  cors:
+    # Origins allowed to call the API from a browser, e.g. "https://shop.example.com". "*" = any origin.
+    allowed-origins: []
+  rate-limit:
+    requests-per-minute: 120  # per IP address; 0 = unlimited
+    # Behind a reverse proxy (nginx, Caddy, Cloudflare tunnel...) every request comes from the proxy's IP.
+    # List the proxy addresses here so the client IP is read from X-Forwarded-For instead. Leave empty when
+    # the API is reached directly: the header is then ignored, so clients cannot fake their IP.
+    trusted-proxies: []       # e.g. ["127.0.0.1"]
 
-# Configuration Discord
+# ---------------------------------------------------------------------------
+# Dynamic pricing controls. A disabled item behaves exactly like a plain
+# ShopGUI+ item: its ShopGUI+ buyPrice/sellPrice, unlimited buying and selling,
+# no DynaShop stock, limits, tax, inflation or history.
+# Per item you can also set, in the ShopGUI+ shop file:   dynaShop: { enabled: false }
+# and at runtime: /dynashop pricing disable <shop> <item>   (stored in pricing-overrides.yml)
+# Priority: runtime override > item's dynaShop.enabled > disabled-items > disabled-shops > enabled
+# ---------------------------------------------------------------------------
+dynamic-pricing:
+  enabled: true        # false = every item uses plain ShopGUI+ prices (global kill switch)
+  disabled-shops: []   # e.g. ["blocks", "spawners"]
+  disabled-items: []   # e.g. ["ores:diamond", "farm:*"]
+
+# Discord (needs DiscordSRV). Message texts are in lang.yml.
 discord:
   enabled: false
   
   channels:
-    announcements: "CHANNEL_ID_FOR_ANNOUNCEMENTS"  # Canal pour les annonces automatiques
-    commands: "CHANNEL_ID_FOR_COMMANDS"            # Canal pour les commandes utilisateur
+    announcements: "CHANNEL_ID_FOR_ANNOUNCEMENTS"  # Channel for automatic announcements
+    commands: "CHANNEL_ID_FOR_COMMANDS"            # Channel where users can run commands
   
-  # Notifications automatiques
+  # Automatic announcements
   notifications:
-    restock: true                    # Annoncer les restocks automatiques
-    restock-threshold: 5.0           # Pourcentage minimum pour annoncer un restock
-    low-stock: true                  # Annoncer les stocks faibles
-    low-stock-threshold: 10.0        # Pourcentage minimum pour annoncer un stock faible
-    price-changes: true              # Annoncer les changements de prix
-    price-change-threshold: 5.0      # Pourcentage minimum pour annoncer un changement de prix
+    restock: true                    # Announce restocks
+    restock-threshold: 5.0           # Minimum percentage to announce a restock
+    low-stock: true                  # Announce low stock
+    low-stock-threshold: 10.0        # Stock percentage below which low stock is announced
+    price-changes: true              # Announce price changes
+    price-change-threshold: 5.0      # Minimum price change (%) to announce
   
-  # Configuration des permissions
+  # Permissions
   permissions:
-    # Rôles ayant accès aux commandes d'administration
+    # Roles allowed to use admin commands
     admin-roles:
       - "Admin"
       - "Moderator"
       - "Staff"
     
-    # Rôles ayant accès aux commandes de consultation
+    # Roles allowed to use the read-only commands
     user-roles:
       - "Player"
       - "Member"
       - "@everyone"
   
-  # Configuration des limites pour éviter le spam
+  # Limits against spam
   limits:
-    max-search-results: 15           # Nombre maximum de résultats pour les recherches
-    max-top-items: 10                # Nombre maximum d'items dans le classement
-    command-cooldown: 3              # Cooldown entre les commandes (en secondes)
-    max-compare-shops: 20            # Nombre maximum de shops dans une comparaison
+    max-search-results: 15           # Maximum search results
+    max-top-items: 10                # Maximum items in the top list
+    command-cooldown: 3              # Cooldown between commands (seconds)
+    max-compare-shops: 20            # Maximum shops in a comparison
   
-  # Configuration des embeds Discord
+  # Discord embeds
   embeds:
-    default-color: "#3498db"         # Couleur par défaut (bleu)
-    success-color: "#2ecc71"         # Couleur succès (vert)
-    error-color: "#e74c3c"           # Couleur erreur (rouge)
-    warning-color: "#f39c12"         # Couleur avertissement (orange)
-    info-color: "#9b59b6"            # Couleur information (violet)
+    default-color: "#3498db"         # Default color (blue)
+    success-color: "#2ecc71"         # Success color (green)
+    error-color: "#e74c3c"           # Error color (red)
+    warning-color: "#f39c12"         # Warning color (orange)
+    info-color: "#9b59b6"            # Info color (purple)
     
-    # Footer personnalisé
+    # Custom footer
     footer:
-      text: "DynaShop v1.6.0"        # Texte du footer
-      icon: ""                       # URL de l'icône (optionnel)
+      text: "DynaShop"               # Footer text
+      icon: ""                       # Icon URL (optional)
   
-  # Configuration des fonctionnalités avancées
+  # Advanced features
   features:
-    search-suggestions: true         # Activer les suggestions de commandes
-    fuzzy-search: true              # Recherche floue pour les corrections
-    trend-analysis: true            # Analyse des tendances de prix
-    statistics-tracking: true       # Suivi des statistiques d'utilisation
-    admin-logging: true             # Logs des actions d'administration
+    search-suggestions: true         # Suggest commands
+    fuzzy-search: true              # Fuzzy matching for typos
+    trend-analysis: true            # Price trend analysis
+    statistics-tracking: true       # Usage statistics
+    admin-logging: true             # Log admin actions
   
-  # Messages de debug et logs
+  # Debug and logging
   debug:
-    enabled: false                  # Activer les messages de debug
-    log-commands: true              # Logger les commandes utilisées
-    log-errors: true                # Logger les erreurs Discord
+    enabled: false                  # Debug messages
+    log-commands: true              # Log commands that are used
+    log-errors: true                # Log Discord errors
   
-  # Alias pour les commandes Discord (optionnel)
+  # Discord command aliases (optional)
   aliases:
-    enabled: true                   # Activer les alias de commandes
+    enabled: true                   # Enable aliases
     commands:
-      "!ds": "!dynashop"           # Alias court pour !dynashop
-      "!shop": "!dynashop"         # Alias alternatif
-      "!prix": "!dynashop prix"    # Alias français pour prix
-      "!stock": "!dynashop stock"  # Alias français pour stock
-      "!recherche": "!dynashop search"  # Alias français pour search
-      "!boutiques": "!dynashop shops"   # Alias français pour shops
+      "!ds": "!dynashop"           # Short alias for !dynashop
+      "!shop": "!dynashop"         # Alternative alias
+      "!prix": "!dynashop prix"    # French alias for prices
+      "!stock": "!dynashop stock"  # French alias for stock
+      "!recherche": "!dynashop search"  # French alias for search
+      "!boutiques": "!dynashop shops"   # French alias for shops
   
-  # Configuration des filtres et modération
+  # Moderation
   moderation:
-    rate-limiting: true             # Limitation du taux de commandes
-    max-commands-per-minute: 10     # Nombre max de commandes par minute par utilisateur
-    blacklisted-users: []          # Liste des utilisateurs bannis (IDs Discord)
-    whitelist-mode: false          # Mode liste blanche (seuls les utilisateurs autorisés)
-    whitelisted-users: []          # Liste des utilisateurs autorisés (si whitelist-mode: true)
+    rate-limiting: true             # Rate-limit commands
+    max-commands-per-minute: 10     # Maximum commands per minute per user
+    blacklisted-users: []          # Blocked users (Discord IDs)
+    whitelist-mode: false          # Whitelist mode (only listed users)
+    whitelisted-users: []          # Allowed users (when whitelist-mode: true)
   
-  # Configuration des réponses automatiques
+  # Automatic replies
   auto-responses:
-    enabled: true                   # Activer les réponses automatiques
-    welcome-message: true           # Message de bienvenue pour les nouveaux utilisateurs
-    help-on-error: true            # Proposer l'aide en cas d'erreur de commande
-    command-suggestions: true       # Suggestions de commandes similaires
+    enabled: true                   # Enable automatic replies
+    welcome-message: true           # Welcome message for new users
+    help-on-error: true            # Offer help after a wrong command
+    command-suggestions: true       # Suggest similar commands
 
+# Price history feeds the API's /history, /stats and /trend endpoints.
+# FLATFILE stores it in ONE compressed file: data/history.json.gz
+# (older versions used one file per item; they are migrated automatically).
+# Only items with dynamic pricing enabled and a DynaShop mode are recorded.
 history:
+  enabled: true          # false = record nothing (history endpoints return empty data)
   retention-days: 90     # Number of days to keep historical data
   auto-purge: true       # Enable automatic purging of old data
-  save-interval: 15      # Automatic save interval (minutes)
+  save-interval: 15      # Minutes per history point (snapshot interval and grouping of trades)
 
 limit:
   sound: "ENTITY_VILLAGER_NO"
@@ -141,9 +190,9 @@ recipe:
 time-period: 15 # Duration of dynamic pricing period (in minutes)
 
 pricing:
-  # Mode de calcul des prix pour les grandes quantités
-  # "simple": prix unitaire × quantité (recommandé)
-  # "progressive": calcul progressif avec moyenne
+  # How prices are computed for large quantities
+  # "simple": unit price × quantity (recommended)
+  # "progressive": averaged progressive price
   calculation-mode: "simple"
 
 default:

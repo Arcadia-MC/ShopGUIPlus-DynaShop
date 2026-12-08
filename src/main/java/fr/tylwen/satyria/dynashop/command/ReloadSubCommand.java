@@ -47,8 +47,13 @@ public class ReloadSubCommand implements SubCommand {
         if (plugin.getShopItemPlaceholderListener() != null) {
             plugin.getShopItemPlaceholderListener().buildShopTitlePatterns();
         }
-        
-        sender.sendMessage("§aConfiguration DynaShop rechargée avec succès!");
+
+        // Dynamic pricing switches (config + per-item flags) and the REST API (port, tokens, CORS...)
+        plugin.getPricingControl().reload();
+        plugin.getDisplayPriceCache().clear();
+        plugin.restartApiServer();
+
+        sender.sendMessage("§aDynaShop configuration reloaded.");
         return true;
     }
     
@@ -64,7 +69,7 @@ public class ReloadSubCommand implements SubCommand {
     
     @Override
     public String getDescription() {
-        return "Recharge la configuration du plugin";
+        return "Reload the plugin configuration";
     }
     
     @Override

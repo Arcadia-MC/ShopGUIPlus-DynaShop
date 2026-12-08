@@ -26,9 +26,9 @@ import org.bukkit.entity.Player;
 // import org.bukkit.inventory.ItemStack;
 // import org.bukkit.inventory.meta.PotionMeta;
 
-import de.tr7zw.changeme.nbtapi.NBT;
-// import de.tr7zw.changeme.nbtapi.NBTCompound;
-// import de.tr7zw.changeme.nbtapi.NBTItem;
+import de.tr7zw.nbtapi.NBT;
+// import de.tr7zw.nbtapi.NBTCompound;
+// import de.tr7zw.nbtapi.NBTItem;
 import fr.tylwen.satyria.dynashop.DynaShopPlugin;
 import fr.tylwen.satyria.dynashop.compatibility.ItemNameManager;
 import fr.tylwen.satyria.dynashop.data.cache.CacheManager;
@@ -90,13 +90,18 @@ public class ShopConfigManager {
      * @return La configuration YAML du shop.
      */
     public YamlConfiguration getShopConfig(String shopID) {
-        return shopConfigCache.get(shopID, () -> {
-            File shopFile = ShopFile.getFileByShopID(shopID);
-            if (shopFile == null || !shopFile.exists()) {
-                return new YamlConfiguration();
-            }
-            return YamlConfiguration.loadConfiguration(shopFile);
-        });
+        YamlConfiguration cached = shopConfigCache.getIfPresent(shopID);
+        if (cached != null) {
+            return cached;
+        }
+        File shopFile = ShopFile.getFileByShopID(shopID);
+        if (shopFile == null || !shopFile.exists()) {
+            // Not cached: shop files may not be mapped yet (ShopGUI+ still loading), so try again next time.
+            return new YamlConfiguration();
+        }
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(shopFile);
+        shopConfigCache.put(shopID, config);
+        return config;
     }
 
     /**
@@ -116,7 +121,7 @@ public class ShopConfigManager {
                 shopIds.add(shop.getId());
             }
         } catch (Exception e) {
-            plugin.getLogger().severe("Erreur lors de la récupération des shops: " + e.getMessage());
+            plugin.getLogger().severe("Error while fetching shops: " + e.getMessage());
             e.printStackTrace();
         }
         
@@ -146,7 +151,7 @@ public class ShopConfigManager {
                 }
             }
         } catch (Exception e) {
-            plugin.getLogger().severe("Erreur lors de la récupération des items du shop " + shopId + ": " + e.getMessage());
+            plugin.getLogger().severe("Error while fetching items of shop " + shopId + ": " + e.getMessage());
             e.printStackTrace();
         }
         
@@ -287,6 +292,13 @@ public class ShopConfigManager {
         // for (File file : shopFile.getShopFiles()) {
         for (File file : ShopFile.getShopFiles()) {
             processShopFile(file);
+        }
+
+        // Shop files are mapped now: drop anything resolved before (e.g. a dynaShop.enabled flag looked up while
+        // ShopGUI+ was still loading) so per-item settings are read from the real files.
+        sectionCache.clear();
+        if (plugin.getPricingControl() != null) {
+            plugin.getPricingControl().reload();
         }
     }
 
@@ -535,6 +547,40 @@ public class ShopConfigManager {
         return hasSection(shopID, itemID, "typeDynaShop");
     }
 
+    /**
+     * {@code true} if the item declares a DynaShop mode: {@code typeDynaShop}, {@code dynaShop.buyType}
+     * or {@code dynaShop.sellType}. Items without any of these are plain ShopGUI+ items.
+     */
+    public boolean isDynaShopConfigured(String shopID, String itemID) {
+        return getItemValue(shopID, itemID, "typeDynaShop", String.class).isPresent()
+            || getItemValue(shopID, itemID, "dynaShop.buyType", String.class).isPresent()
+            || getItemValue(shopID, itemID, "dynaShop.sellType", String.class).isPresent();
+    }
+
+    /**
+     * Per-item dynamic pricing switch, read from the ShopGUI+ shop file:
+     * <pre>
+     * items:
+     *   diamond:
+     *     dynaShop:
+     *       enabled: false   # behave like a plain ShopGUI+ item
+     * </pre>
+     * {@code typeDynaShop: DISABLED} is accepted as a shorthand for {@code enabled: false}.
+     *
+     * @return the explicit flag, or empty when the item does not set one
+     */
+    public Optional<Boolean> getDynamicPricingFlag(String shopID, String itemID) {
+        Optional<String> raw = getItemValue(shopID, itemID, "dynaShop.enabled", String.class);
+        if (raw.isPresent()) {
+            return Optional.of(!"false".equalsIgnoreCase(raw.get().trim()));
+        }
+        Optional<String> type = getItemValue(shopID, itemID, "typeDynaShop", String.class);
+        if (type.isPresent() && "DISABLED".equalsIgnoreCase(type.get().trim())) {
+            return Optional.of(false);
+        }
+        return Optional.empty();
+    }
+
     public DynaShopType resolveTypeDynaShop(String shopID, String itemID, boolean isBuy) {
         // Si tu veux garder la compatibilité, tu peux fallback sur le type général
         return getTypeDynaShop(shopID, itemID, isBuy ? "buy" : "sell");
@@ -737,11 +783,12 @@ public class ShopConfigManager {
         // Naviguer à travers les sections pour les clés imbriquées
         for (int i = 0; i < keyParts.length - 1; i++) {
             String keyPart = keyParts[i];
-            currentSection = currentSection.getConfigurationSection(keyPart);
-            
+            ConfigurationSection parent = currentSection;
+            currentSection = parent.getConfigurationSection(keyPart);
+
             if (currentSection == null) {
-                // Essayer de trouver la section de manière insensible à la casse
-                currentSection = findSectionIgnoreCase(currentSection, keyPart);
+                // Case-insensitive fallback must search the parent, not the (null) child
+                currentSection = findSectionIgnoreCase(parent, keyPart);
                 if (currentSection == null) {
                     return Optional.empty();
                 }
@@ -1114,13 +1161,29 @@ public class ShopConfigManager {
      * @return Le nom traduit ou null si non trouvé
      */
     public String getTranslatedMaterialName(String materialName, String locale) {
-        YamlConfiguration translations = translationsCache.get(locale, () -> null);
+        if (locale == null) {
+            return null;
+        }
+        YamlConfiguration translations = translationsCache.getIfPresent(locale);
+        if (translations == null && locale.matches("[A-Za-z0-9_-]{1,16}")) {
+            // Cache entries expire (1 day): reload the file instead of losing translations on long uptimes.
+            File file = new File(plugin.getDataFolder(), "translations/translations_" + locale + ".yml");
+            if (file.isFile()) {
+                translations = YamlConfiguration.loadConfiguration(file);
+                translationsCache.put(locale, translations);
+            }
+        }
         if (translations == null) {
-            DynaShopPlugin.getInstance().info("Translation file for locale '" + locale + "' not loaded.");
+            // Logged once per locale (bounded), not on every lookup.
+            if (missingLocales.size() < 64 && missingLocales.add(locale)) {
+                DynaShopPlugin.getInstance().info("Translation file for locale '" + locale + "' not loaded; using default names.");
+            }
             return null;
         }
         return translations.getString(materialName, null);
     }
+
+    private final Set<String> missingLocales = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * Récupère le nom d'affichage d'un item.
@@ -1164,7 +1227,7 @@ public class ShopConfigManager {
                                 return jsonName.replaceAll(".*\"text\":\"([^\"]+)\".*", "$1");
                             }
                         } catch (Exception e) {
-                            plugin.getLogger().warning("Erreur lors du parsing du nom JSON: " + e.getMessage());
+                            plugin.getLogger().warning("Error while parsing the JSON name: " + e.getMessage());
                         }
                     }
                 }
@@ -1174,7 +1237,7 @@ public class ShopConfigManager {
                 return nbtName; // Retourne le nom extrait des NBT data
             }
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors de l'accès aux NBT data avec NBTAPI: " + e.getMessage());
+            plugin.getLogger().warning("Error while reading NBT data with NBTAPI: " + e.getMessage());
         }
         
         // 2. Traduction via fichier si locale connue
@@ -1220,7 +1283,7 @@ public class ShopConfigManager {
 
     /**
      * Récupère le nom d'affichage d'un item avec une locale spécifique.
-     * Version web-friendly pour l'interface web.
+     * Used by the REST API (localized names via the lang parameter).
      * 
      * @param shopId L'ID du shop
      * @param itemId L'ID de l'item
@@ -1261,7 +1324,7 @@ public class ShopConfigManager {
                                 return jsonName.replaceAll(".*\"text\":\"([^\"]+)\".*", "$1");
                             }
                         } catch (Exception e) {
-                            plugin.getLogger().warning("Erreur lors du parsing du nom JSON: " + e.getMessage());
+                            plugin.getLogger().warning("Error while parsing the JSON name: " + e.getMessage());
                         }
                     }
                 }
@@ -1290,7 +1353,7 @@ public class ShopConfigManager {
                 }
             }
         } catch (Exception e) {
-            plugin.getLogger().warning("Erreur lors de l'accès aux NBT data avec NBTAPI: " + e.getMessage());
+            plugin.getLogger().warning("Error while reading NBT data with NBTAPI: " + e.getMessage());
         }
         
         // 2. Traduction via fichier si locale connue
@@ -1325,19 +1388,19 @@ public class ShopConfigManager {
                         
                         // Construire un nom descriptif
                         StringBuilder nameBuilder = new StringBuilder();
-                        nameBuilder.append("Potion de ");
+                        nameBuilder.append("Potion of");
                         nameBuilder.append(" ").append(translatePotionType(potionType, locale));
                         if (level > 1) {
                             nameBuilder.append(" ").append(toRomanNumeral(level));
                         }
                         if (shopItem.getItem().getType() == Material.SPLASH_POTION) {
-                            nameBuilder.append(" ").append("jetable");
+                            nameBuilder.append(" ").append("(Splash)");
                         } else if (shopItem.getItem().getType() == Material.LINGERING_POTION) {
-                            nameBuilder.append(" ").append("persistante");
+                            nameBuilder.append(" ").append("(Lingering)");
                         }
                         if (extended) {
                             // nameBuilder.append(" (étendue)");
-                            nameBuilder.append(" ").append("(Durée prolongée)");
+                            nameBuilder.append(" ").append("(Extended)");
                         }
                         translated = nameBuilder.toString();
                     }
